@@ -1144,6 +1144,61 @@ MUTATIONS = [
      "          tab: modal.querySelector(\"#j0n4t-pg-tab-basket\"),",
      "          tab: modal.querySelector(\"#j0n4t-pg-tab-global\"),",
      "tests/unit/preset_gallery_settings.test.ts"),
+
+    # Shared preset suggestions. Each entry breaks one syntax rule and must be
+    # caught by the new module's own tests.
+    # A chooser must not list a winning library's hidden alias beside its plain
+    # key, but must still offer it when the query names the qualifier.
+    ("web/PresetAutocomplete.js",
+     "  return PresetDisplay.getTopMatches(\n"
+     "    PresetDisplay.getVisibleKeys(cache, normalized),\n"
+     "    normalized,",
+     "  return PresetDisplay.getTopMatches(\n"
+     "    Object.keys(cache),\n"
+     "    normalized,",
+     "tests/unit/preset_autocomplete.test.ts"),
+    # A `lib#` group only offers folders owned by that library; dropping the
+    # filter leaks every library's folders into a qualified group.
+    ("web/PresetAutocomplete.js",
+     "  const candidates = libraryId\n"
+     "    ? folders.filter(\n"
+     "        (folder) =>\n"
+     "          PresetLogic.getGroupMatches(`${libraryId}#${folder}`, cache).length >\n"
+     "          0,\n"
+     "      )\n"
+     "    : folders;",
+     "  const candidates = folders;",
+     "tests/unit/preset_autocomplete.test.ts"),
+    # The typed qualifier is part of the value inserted for a group.
+    ("web/PresetAutocomplete.js",
+     "  return matches.map(({ item, ...match }) => ({\n"
+     "    ...match,\n"
+     "    item: `${libraryId}#${item}`,\n"
+     "  }));",
+     "  return matches;",
+     "tests/unit/preset_autocomplete.test.ts"),
+    # Variant values for a qualified group come from the same owner-aware
+    # helper the rolls and chip menu use; a raw key listing ignores it.
+    ("web/PresetAutocomplete.js",
+     "  const presetKeys = PresetLogic.getGroupMatches(group, cache);",
+     "  const presetKeys = Object.keys(cache);",
+     "tests/unit/preset_autocomplete.test.ts"),
+    # Virtual nulls are opt-out, not always on.
+    ("web/PresetAutocomplete.js",
+     "    options.includeVirtualNulls === false\n"
+     "      ? []",
+     "    true\n"
+     "      ? []",
+     "tests/unit/preset_autocomplete.test.ts"),
+    # Text after `:` is a variant value, not another group name.
+    ("web/PresetAutocomplete.js",
+     "    if (colon === -1) {\n"
+     "      return { kind: \"group\", group: \"\", query: inner.trim().toLowerCase() };\n"
+     "    }",
+     "    if (true) {\n"
+     "      return { kind: \"group\", group: \"\", query: inner.trim().toLowerCase() };\n"
+     "    }",
+     "tests/unit/preset_autocomplete.test.ts"),
 ]
 
 
