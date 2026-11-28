@@ -10,12 +10,6 @@ import PresetGallerySettings from "./PresetGallerySettings.js";
 import PresetSession from "./PresetSession.js";
 import createGalleryContext from "./PresetGalleryContext.js";
 import { createGalleryScopes, ensureNodeId } from "./GalleryScopes.js";
-import {
-  STORAGE_KEYS,
-  defaultStorage,
-  readBool,
-  writeBool,
-} from "./GalleryStorage.js";
 import PresetDisplay from "./PresetDisplay.js";
 
 // The node's own floor. Below this the gallery cannot show its basket, control
@@ -434,7 +428,7 @@ export default class PresetGalleryApp {
     this.dom.toggle.classList.toggle("active", !col);
     this.dom.toggle.title = col ? "Management Panel" : "Hide Panel";
     this.dom.toggle.setAttribute("aria-expanded", String(!col));
-    writeBool(STORAGE_KEYS.panelCollapsed, col, defaultStorage());
+    this.scopes.set("panelCollapsed", col);
   }
 
   syncEditorHighlight() {
@@ -775,10 +769,10 @@ export default class PresetGalleryApp {
       const isHidden = this.dom.wrap.classList.toggle("hide-gallery-mode");
       this.dom.btnHideGallery.classList.toggle("active", !isHidden);
       this.dom.btnHideGallery.setAttribute("aria-pressed", String(!isHidden));
-      writeBool(STORAGE_KEYS.galleryHidden, isHidden, defaultStorage());
+      this.scopes.set("galleryHidden", isHidden);
     });
 
-    if (readBool(STORAGE_KEYS.galleryHidden, false, defaultStorage())) {
+    if (this.scopes.get("galleryHidden")) {
       this.dom.wrap.classList.add("hide-gallery-mode");
       this.dom.btnHideGallery.classList.remove("active");
       this.dom.btnHideGallery.setAttribute("aria-pressed", "false");
@@ -899,9 +893,7 @@ export default class PresetGalleryApp {
     if (this.widget.value) await this.syncUI(this.widget.value);
 
     this.initFilterAutocomplete();
-    this.setPanelCollapseState(
-      readBool(STORAGE_KEYS.panelCollapsed, false, defaultStorage()),
-    );
+    this.setPanelCollapseState(this.scopes.get("panelCollapsed"));
     this.node.setSize([
       this.node.size[0] || MIN_NODE_WIDTH,
       this.node.size[1] || MIN_NODE_HEIGHT,
