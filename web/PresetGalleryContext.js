@@ -31,6 +31,7 @@
  *     updateWidgetValue: (arr: string[]) => void,
  *     restoreTabSelection: (tab: { basket?: string[]; pins?: string[]; rolls?: Record<string, string>; dice?: BasketTabDice }) => void,
  *     applyLibraries: (ids: string[]) => void,
+ *     reloadTabLibraries: () => void,
  *     selectionKey: (key: string) => string,
  *     refreshLibraries: () => Promise<void>,
  *     settleEmptiedLibrary: (libraryId: string | null) => Promise<void>,
@@ -84,6 +85,7 @@ export default function createGalleryContext({
       /** @type {{ basket?: string[], pins?: string[], rolls?: Record<string, string>, dice?: BasketTabDice }} */ tab,
     ) => view.restoreTabSelection(tab),
     applyLibraries: (/** @type {string[]} */ ids) => view.applyLibraries(ids),
+    reloadTabLibraries: () => view.reloadTabLibraries(),
     selectionKey: (/** @type {string} */ key) => view.selectionKey(key),
     refreshLibraries: () => view.refreshLibraries(),
     settleEmptiedLibrary: (/** @type {string | null} */ libraryId) =>

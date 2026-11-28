@@ -4,6 +4,7 @@ import {
   createGalleryScopes,
   ensureNodeId,
   NODE_ID_PROPERTY,
+  SCOPE_FIELDS,
 } from "../../web/GalleryScopes.js";
 import { STORAGE_KEYS } from "../../web/GalleryStorage.js";
 
@@ -59,6 +60,11 @@ test("legacy and malformed values are ignored", () => {
 
   scopes.set("pins", ["a", 3]);
   assert.deepEqual(scopes.get("pins"), ["a"], "non-string ids are dropped");
+});
+
+test("the library fields are tab-scoped", () => {
+  assert.equal(SCOPE_FIELDS.disabledLibraries.scope, "tab");
+  assert.equal(SCOPE_FIELDS.libraryOrder.scope, "tab");
 });
 
 const TAB_FIELD = {

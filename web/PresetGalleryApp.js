@@ -567,8 +567,27 @@ export default class PresetGalleryApp {
    */
   async applyLibraries(ids) {
     this.enabledIds = ids;
+    this.defaultLibraryId = ids[0] ?? PresetGalleryAPI.DEFAULT_LIBRARY_ID;
     await this.loadGallery(ids);
     if (this.widget.value) await this.syncUI(this.widget.value);
+  }
+
+  /**
+   * Re-merge the grid for the libraries owned by the newly active tab. The
+   * tab switch already installed its pins and selection; only a changed set
+   * needs a fetch and a second render.
+   */
+  reloadTabLibraries() {
+    if (!this.settings) return;
+    const ids = this.settings.enabledIds();
+    const current = this.enabledIds || [];
+    if (
+      ids.length === current.length &&
+      ids.every((id, index) => id === current[index])
+    ) {
+      return;
+    }
+    void this.applyLibraries(ids);
   }
 
   /**

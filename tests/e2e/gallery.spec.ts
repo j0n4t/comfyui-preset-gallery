@@ -1565,6 +1565,52 @@ test.describe("preset libraries", () => {
       .toBe(ITEMS_MAIN);
   });
 
+  test("a library choice belongs to the active Basket tab", async ({
+    page,
+  }) => {
+    await expect(page.locator(".j0n4t-pg-item")).toHaveCount(ITEMS_MERGED);
+
+    let modal = await openDisplayTab(page);
+    const sample = modal.locator(
+      '.j0n4t-pg-library-row[data-id="sample"] input[data-role="enabled"]',
+    );
+    await sample.uncheck();
+    await expect
+      .poll(() => page.locator(".j0n4t-pg-item").count())
+      .toBe(ITEMS_MAIN);
+    await modal.locator('button[data-index="1"]').click(); // Save
+
+    // A new tab inherits the active tab's library set.
+    await page.locator(".j0n4t-pg-basket-tab-add-btn").click();
+    await expect
+      .poll(() => page.locator(".j0n4t-pg-item").count())
+      .toBe(ITEMS_MAIN);
+
+    modal = await openDisplayTab(page);
+    const sampleInNewTab = modal.locator(
+      '.j0n4t-pg-library-row[data-id="sample"] input[data-role="enabled"]',
+    );
+    await expect(sampleInNewTab).not.toBeChecked();
+    await sampleInNewTab.check();
+    await expect
+      .poll(() => page.locator(".j0n4t-pg-item").count())
+      .toBe(ITEMS_MERGED);
+    await modal.locator('button[data-index="1"]').click();
+
+    // Switching back restores the first tab's set, not the new tab's.
+    await page.locator(".j0n4t-pg-basket-tab-item").first().click();
+    await expect
+      .poll(() => page.locator(".j0n4t-pg-item").count())
+      .toBe(ITEMS_MAIN);
+    modal = await openDisplayTab(page);
+    await expect(
+      modal.locator(
+        '.j0n4t-pg-library-row[data-id="sample"] input[data-role="enabled"]',
+      ),
+    ).not.toBeChecked();
+    await modal.locator('button[data-index="0"]').click(); // Cancel
+  });
+
   test("turning the chip tag off stores a plain preset name", async ({
     page,
   }) => {

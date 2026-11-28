@@ -170,6 +170,7 @@ export default class PresetBasketTabs {
     this.activeTabId = tabId;
     this.context.scopes.setActiveTabId(tabId);
     this.restore(tab);
+    this.context.reloadTabLibraries();
     this.persist();
     return true;
   }

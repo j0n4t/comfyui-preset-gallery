@@ -265,6 +265,7 @@ type GalleryContext = {
     dice?: BasketTabDice;
   }) => void;
   applyLibraries: (ids: string[]) => void;
+  reloadTabLibraries: () => void;
   selectionKey: (key: string) => string;
   refreshLibraries: () => Promise<void>;
   settleEmptiedLibrary: (libraryId: string | null) => Promise<void>;

@@ -159,6 +159,7 @@ function makeBasketEnv() {
       calls.openEditorForPreset.push([key, focus]);
     },
     setPanelCollapseState: () => {},
+    reloadTabLibraries: () => {},
     grid: { syncSelection: () => {} },
   };
 

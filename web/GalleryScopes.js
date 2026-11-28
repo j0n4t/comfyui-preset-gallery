@@ -66,6 +66,16 @@ const SCOPE_FIELDS = {
     fallback: () => [],
     validate: asIdList,
   },
+  disabledLibraries: {
+    scope: "tab",
+    fallback: () => [],
+    validate: asIdList,
+  },
+  libraryOrder: {
+    scope: "tab",
+    fallback: () => [],
+    validate: asIdList,
+  },
 };
 
 /**

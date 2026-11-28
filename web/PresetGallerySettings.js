@@ -65,18 +65,6 @@ function toFixedHeight(value) {
     : DEFAULT_HEIGHT_FIXED;
 }
 
-/**
- * The stored enabled-library list, keeping only non-empty ids and always
- * starting with the bundled library. Anything else in storage - a single id
- * from before the multi-library change, or a corrupt value - falls back to it.
- * @param {unknown} value
- * @returns {string[]}
- */
-function toIdList(value) {
-  if (!Array.isArray(value)) return [];
-  return value.filter((id) => typeof id === "string" && id);
-}
-
 export default class PresetGallerySettings {
   static STYLES = /*css*/ `
     .j0n4t-pg-tab-nav { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid #444; margin-bottom: 12px; }
@@ -128,18 +116,6 @@ export default class PresetGallerySettings {
     /** The modal the library list is rendered into, kept for re-rendering. */
     /** @type {HTMLDivElement | null} */
     this.modal = null;
-    /**
-     * Libraries the user switched off. Empty means everything the server serves
-     * is in the merge - the default - so a library dropped into the folder joins
-     * without being ticked first.
-     * @type {string[]}
-     */
-    this.disabledLibraries = [];
-    /**
-     * The priority order the user chose. Empty means the server's own order.
-     * @type {string[]}
-     */
-    this.libraryOrder = [];
     this.load();
     this.applyHeightMode();
     this.applyPanelSizes();
@@ -171,8 +147,6 @@ export default class PresetGallerySettings {
     this.qualifyChips = true;
     this.showChipLibraryBadges = true;
     this.showGridLibraryBadges = true;
-    this.disabledLibraries = [];
-    this.libraryOrder = [];
   }
 
   load() {
@@ -199,8 +173,6 @@ export default class PresetGallerySettings {
     this.qualifyChips = saved.qualifyChips !== false;
     this.showChipLibraryBadges = saved.showChipLibraryBadges !== false;
     this.showGridLibraryBadges = saved.showGridLibraryBadges !== false;
-    this.disabledLibraries = toIdList(saved.disabledLibraries);
-    this.libraryOrder = toIdList(saved.libraryOrder);
   }
 
   save() {
@@ -218,8 +190,6 @@ export default class PresetGallerySettings {
       qualifyChips: this.qualifyChips,
       showChipLibraryBadges: this.showChipLibraryBadges,
       showGridLibraryBadges: this.showGridLibraryBadges,
-      disabledLibraries: this.disabledLibraries,
-      libraryOrder: this.libraryOrder,
     };
     writeJson(STORAGE_KEYS.settings, data, defaultStorage());
   }
@@ -257,25 +227,30 @@ export default class PresetGallerySettings {
   /**
    * The libraries to merge, in priority order.
    *
-   * Everything the server serves is enabled unless the user switched it off,
-   * so a library dropped into the folder joins the merge by itself. The order
-   * is `libraryOrder` when the user chose one and the server's own order
-   * otherwise - the bundled library is first in both.
+   * Everything the server serves is enabled unless the user switched it off
+   * in the active Basket tab, so a library dropped into the folder joins the
+   * merge by itself. The order is the tab's `libraryOrder` when the user chose
+   * one and the server's own order otherwise - the bundled library is first.
    *
    * @returns {string[]}
    */
   enabledIds() {
     const served = (this.libraries || []).map((lib) => lib.id);
-    const order = this.libraryOrder.filter((id) => served.includes(id));
+    const order = this.context.scopes
+      .get("libraryOrder")
+      .filter((/** @type {string} */ id) => served.includes(id));
     for (const id of served) {
       if (!order.includes(id)) order.push(id);
     }
-    return order.filter((id) => !this.disabledLibraries.includes(id));
+    return order.filter(
+      (/** @type {string} */ id) =>
+        !this.context.scopes.get("disabledLibraries").includes(id),
+    );
   }
 
   /** @param {string} id */
   isLibraryEnabled(id) {
-    return !this.disabledLibraries.includes(id);
+    return !this.context.scopes.get("disabledLibraries").includes(id);
   }
 
   /**
@@ -345,24 +320,23 @@ export default class PresetGallerySettings {
   }
 
   /**
-   * Merge another set of libraries into every gallery. The set is global, so
-   * this is the one Display option that takes effect outside the modal it was
-   * picked in - the grid reloads for every open instance.
+   * Merge another set of libraries into this gallery. The choice belongs to
+   * the active Basket tab, so another tab or another node keeps its own set.
    * @param {string[]} ids priority order; the first one wins a shared key
    */
   applyLibraries(ids) {
-    // record the order that was actually merged, so a reload reproduces it
-    this.libraryOrder = [...ids];
-    this.save();
+    // record the order that was actually merged, so a tab switch reproduces it
+    this.context.scopes.set("libraryOrder", ids);
     this.context.applyLibraries(ids);
   }
 
   /** @param {string} id */
   toggleLibrary(id) {
+    const saved = this.context.scopes.get("disabledLibraries");
     const disabled = this.isLibraryEnabled(id)
-      ? [...this.disabledLibraries, id]
-      : this.disabledLibraries.filter((lib) => lib !== id);
-    this.disabledLibraries = disabled;
+      ? [...saved, id]
+      : saved.filter((/** @type {string} */ lib) => lib !== id);
+    this.context.scopes.set("disabledLibraries", disabled);
     this.syncLibraryList(this.modal);
     this.applyLibraries(this.enabledIds());
   }
@@ -381,7 +355,6 @@ export default class PresetGallerySettings {
     if (to === at) return;
     order.splice(at, 1);
     order.splice(to, 0, id);
-    this.libraryOrder = order;
     this.syncLibraryList(this.modal);
     this.applyLibraries(order);
   }

@@ -63,6 +63,7 @@ function makeEnv({
   const calls = {
     restoreTabSelection: [] as BasketTab[],
     updateWidgetValue: [] as string[][],
+    reloadTabLibraries: 0,
   };
   let widgetValue = selection.join(", ");
 
@@ -85,6 +86,9 @@ function makeEnv({
     updateWidgetValue: (arr: string[]) => {
       calls.updateWidgetValue.push(arr);
       widgetValue = arr.join(", ");
+    },
+    reloadTabLibraries: () => {
+      calls.reloadTabLibraries++;
     },
   };
 
@@ -301,6 +305,7 @@ test("switchTo snapshots the outgoing tab, installs the incoming one and persist
   assert.deepEqual(env.tabs.tabs[0].pins, ["faces/portrait"]);
   assert.equal(env.widgetValue(), "faces/macro");
   assert.equal(writes, 1, "one storage write for the whole switch");
+  assert.equal(env.calls.reloadTabLibraries, 1);
 });
 
 test("switchTo refuses the active tab and unknown ids", () => {

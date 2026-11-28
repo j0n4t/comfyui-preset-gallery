@@ -4,6 +4,7 @@ import "./dom-harness.ts";
 import PresetGallerySettings from "../../web/PresetGallerySettings.js";
 import ExportUtils from "../../web/ExportUtils.js";
 import PresetGalleryAPI from "../../web/PresetGalleryAPI.js";
+import { createGalleryScopes } from "../../web/GalleryScopes.js";
 
 // PresetGallerySettings persists the roll preferences to localStorage and
 // mirrors them onto the reroll dice button's classes. The context is a stub
@@ -26,6 +27,14 @@ function fakeStorage(
   return map;
 }
 
+const SCOPED_KEY = "pg:v2:tab:pg_settings_test:tab_1";
+
+function makeScopes(): GalleryScopes {
+  const scopes = createGalleryScopes({ nodeId: "pg_settings_test" });
+  scopes.setActiveTabId("tab_1");
+  return scopes;
+}
+
 type DomStub = {
   wrap: HTMLDivElement;
   basketContainer: HTMLDivElement;
@@ -44,6 +53,7 @@ function makeSettings(dom?: DomStub): {
   const settings = new PresetGallerySettings({
     syncUI,
     widget: { value: state.widgetValue },
+    scopes: makeScopes(),
     ...(dom ? { dom } : {}),
   } as unknown as GalleryContext);
   return { settings, syncUI, widgetValue: state.widgetValue };
@@ -89,12 +99,12 @@ test("loads defaults when nothing is saved", () => {
   assert.equal(settings.rememberPanelSizes, false, "panel sizes are opt-in");
   assert.deepEqual(settings.panelSizes, {});
   assert.deepEqual(
-    settings.disabledLibraries,
+    settings.context.scopes.get("disabledLibraries"),
     [],
     "nothing is switched off by default",
   );
   assert.deepEqual(
-    settings.libraryOrder,
+    settings.context.scopes.get("libraryOrder"),
     [],
     "the server's order is used until the user picks one",
   );
@@ -198,8 +208,6 @@ test("save writes all preferences", () => {
       qualifyChips: true,
       showChipLibraryBadges: true,
       showGridLibraryBadges: true,
-      disabledLibraries: [],
-      libraryOrder: [],
     }),
   );
 });
@@ -407,6 +415,7 @@ test("openModal save persists the inputs and syncs the widget", async () => {
       synced = val;
     },
     widget: { value: "Faces/Portrait" },
+    scopes: makeScopes(),
   } as unknown as GalleryContext);
 
   const promise = settings.openModal();
@@ -442,8 +451,6 @@ test("openModal save persists the inputs and syncs the widget", async () => {
       qualifyChips: true,
       showChipLibraryBadges: false,
       showGridLibraryBadges: false,
-      disabledLibraries: [],
-      libraryOrder: [],
     }),
   );
   assert.equal(settings.showChipLibraryBadges, false);
@@ -638,7 +645,7 @@ test("the Display tab lists the libraries the server serves as a checkbox list",
     new Response(JSON.stringify(served), { status: 200 })) as typeof fetch;
 
   const { settings } = makeSettings();
-  settings.disabledLibraries = ["socks"];
+  settings.context.scopes.set("disabledLibraries", ["socks"]);
 
   const promise = settings.openModal();
   const modal = document.querySelector(".j0n4t-pg-modal-overlay")!;
@@ -678,6 +685,7 @@ test("every library the server serves is enabled until the user switches one off
   const settings = new PresetGallerySettings({
     syncUI: () => {},
     widget: { value: "" },
+    scopes: makeScopes(),
     dom,
   } as unknown as GalleryContext);
   settings.libraries = [
@@ -696,12 +704,13 @@ test("every library the server serves is enabled until the user switches one off
 
 test("a saved order is honoured, and a library the server stopped serving is dropped", () => {
   fakeStorage({
-    pg_settings: JSON.stringify({ libraryOrder: ["hair", "main"] }),
+    [SCOPED_KEY]: JSON.stringify({ libraryOrder: ["hair", "main"] }),
   });
   const dom = makeDom();
   const settings = new PresetGallerySettings({
     syncUI: () => {},
     widget: { value: "" },
+    scopes: makeScopes(),
     dom,
   } as unknown as GalleryContext);
   settings.libraries = [
@@ -720,6 +729,7 @@ test("applyLibraries hands the enabled set to the gallery and persists the choic
   const settings = new PresetGallerySettings({
     syncUI: () => {},
     widget: { value: "" },
+    scopes: makeScopes(),
     dom,
     applyLibraries: (ids: string[]) => calls.push(ids),
   } as unknown as GalleryContext);
@@ -735,12 +745,8 @@ test("applyLibraries hands the enabled set to the gallery and persists the choic
     "the gallery is asked to re-merge",
   );
   assert.deepEqual(
-    (
-      JSON.parse(localStorage.getItem("pg_settings")!) as Record<
-        string,
-        unknown
-      >
-    ).libraryOrder,
+    (JSON.parse(localStorage.getItem(SCOPED_KEY)!) as Record<string, unknown>)
+      .libraryOrder,
     ["main", "socks"],
   );
 });
@@ -751,6 +757,7 @@ test("a saved single library id from before the multi-library change means all o
   const settings = new PresetGallerySettings({
     syncUI: () => {},
     widget: { value: "" },
+    scopes: makeScopes(),
     dom,
   } as unknown as GalleryContext);
   settings.libraries = [
@@ -767,6 +774,7 @@ test("toggleLibrary switches one library off and leaves the rest alone", () => {
   const settings = new PresetGallerySettings({
     syncUI: () => {},
     widget: { value: "" },
+    scopes: makeScopes(),
     dom,
     applyLibraries: (ids: string[]) => calls.push(ids),
   } as unknown as GalleryContext);
@@ -778,12 +786,19 @@ test("toggleLibrary switches one library off and leaves the rest alone", () => {
   settings.modal = document.createElement("div");
 
   settings.toggleLibrary("socks");
-  assert.deepEqual(settings.disabledLibraries, ["socks"]);
+  assert.deepEqual(
+    settings.context.scopes.get("disabledLibraries"),
+    ["socks"],
+  );
   assert.deepEqual(settings.enabledIds(), ["main", "hair"]);
   assert.deepEqual(calls, [["main", "hair"]]);
 
   settings.toggleLibrary("socks");
-  assert.deepEqual(settings.disabledLibraries, [], "switching back on");
+  assert.deepEqual(
+    settings.context.scopes.get("disabledLibraries"),
+    [],
+    "switching back on",
+  );
   // the stored merge order has socks at the end, so that is where it returns
   assert.deepEqual(settings.enabledIds(), ["main", "hair", "socks"]);
   assert.deepEqual(calls[1], ["main", "hair", "socks"]);
@@ -796,6 +811,7 @@ test("moveLibrary reorders the priority and clamps at both ends", () => {
   const settings = new PresetGallerySettings({
     syncUI: () => {},
     widget: { value: "" },
+    scopes: makeScopes(),
     dom,
     applyLibraries: (ids: string[]) => calls.push(ids),
   } as unknown as GalleryContext);
@@ -808,7 +824,10 @@ test("moveLibrary reorders the priority and clamps at both ends", () => {
 
   settings.moveLibrary("hair", -1);
   assert.deepEqual(settings.enabledIds(), ["main", "hair", "socks"]);
-  assert.deepEqual(settings.libraryOrder, ["main", "hair", "socks"]);
+  assert.deepEqual(
+    settings.context.scopes.get("libraryOrder"),
+    ["main", "hair", "socks"],
+  );
 
   settings.moveLibrary("main", -1);
   assert.deepEqual(
@@ -839,6 +858,7 @@ test("syncLibraryList puts enabled libraries first and disables the bundled one"
   const settings = new PresetGallerySettings({
     syncUI: () => {},
     widget: { value: "" },
+    scopes: makeScopes(),
     dom,
   } as unknown as GalleryContext);
   settings.libraries = [
@@ -846,8 +866,8 @@ test("syncLibraryList puts enabled libraries first and disables the bundled one"
     { id: "main", name: "Main", default: true },
     { id: "socks", name: "Socks", default: false },
   ];
-  settings.disabledLibraries = ["hair"];
-  settings.libraryOrder = ["socks", "main"];
+  settings.context.scopes.set("disabledLibraries", ["hair"]);
+  settings.context.scopes.set("libraryOrder", ["socks", "main"]);
 
   const modal = document.createElement("div");
   modal.innerHTML = `<div id="j0n4t-pg-library-list"></div>`;
