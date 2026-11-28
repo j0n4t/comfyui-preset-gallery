@@ -15,7 +15,7 @@ const NODE_TYPE = "PresetGalleryNode";
 // against. ComfyUI serves that build's manifest at its root; pin the commit
 // so a frontend swap fails here, loudly, instead of failing later as a wall
 // of LiteGraph errors (F15). The manifest carries no version, only a commit.
-const FRONTEND_COMMIT = "57ccfb021d4bf9977b19e018ee24d3238241a75b";
+const FRONTEND_COMMIT = "f2aed2787bea2caa4d27b6882f38260f4b636f70";
 
 test.beforeAll(async ({ request }) => {
   let reachable = false;
