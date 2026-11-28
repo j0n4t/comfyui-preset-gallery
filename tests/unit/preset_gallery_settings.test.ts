@@ -4,7 +4,7 @@ import "./dom-harness.ts";
 import PresetGallerySettings from "../../web/PresetGallerySettings.js";
 import ExportUtils from "../../web/ExportUtils.js";
 import PresetGalleryAPI from "../../web/PresetGalleryAPI.js";
-import { createGalleryScopes } from "../../web/GalleryScopes.js";
+import { createGalleryScopes, SCOPE_FIELDS } from "../../web/GalleryScopes.js";
 
 // PresetGallerySettings persists the roll preferences to localStorage and
 // mirrors them onto the reroll dice button's classes. The context is a stub
@@ -369,18 +369,50 @@ test("openModal renders the settings tab and switches tabs", async () => {
       .querySelector(`#j0n4t-pg-tab-${name}`)
       ?.classList.contains("active") ?? false;
 
-  tab("display").click();
-  assert.ok(isActive("display"));
-  assert.ok(!isActive("settings"));
+  tab("global").click();
+  assert.ok(isActive("global"));
+  assert.ok(!isActive("basket"));
 
   tab("shortcuts").click();
   assert.ok(isActive("shortcuts"));
-  assert.ok(!isActive("display"));
+  assert.ok(!isActive("global"));
 
-  tab("settings").click();
-  assert.ok(isActive("settings"));
+  tab("basket").click();
+  assert.ok(isActive("basket"));
 
   modal.querySelector<HTMLButtonElement>('button[data-index="0"]')?.click(); // Cancel
+  assert.equal(await promise, false);
+});
+
+test("the modal groups controls by the scope of the field they edit", async () => {
+  fakeStorage();
+  const { settings } = makeSettings();
+  const promise = settings.openModal();
+  const modal = document.querySelector(".j0n4t-pg-modal-overlay")!;
+
+  for (const [scope, panelId] of [
+    ["tab", "basket"],
+    ["global", "global"],
+  ]) {
+    const panel = modal.querySelector(`#j0n4t-pg-tab-${panelId}`)!;
+    for (const field of panel.querySelectorAll<HTMLElement>("[data-field]")) {
+      assert.equal(
+        SCOPE_FIELDS[field.dataset.field || ""]?.scope,
+        scope,
+        `${field.dataset.field} belongs in the ${scope} panel`,
+      );
+    }
+  }
+  assert.ok(
+    modal.querySelector("#j0n4t-pg-tab-global")!.querySelector("[data-field='dice']") === null,
+    "dice options are not shown in the global panel",
+  );
+  assert.ok(
+    modal.querySelector("#j0n4t-pg-tab-basket")!.querySelector("[data-field='heightMode']") === null,
+    "height is not shown in the basket panel",
+  );
+
+  modal.querySelector<HTMLButtonElement>('button[data-index="0"]')?.click();
   assert.equal(await promise, false);
 });
 

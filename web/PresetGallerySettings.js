@@ -2,9 +2,10 @@ import ModalUtils from "./ModalUtils.js";
 import PresetDOM from "./PresetDOM.js";
 import PresetGalleryAPI from "./PresetGalleryAPI.js";
 import ExportUtils from "./ExportUtils.js";
+import { SCOPE_FIELDS } from "./GalleryScopes.js";
 
 /**
- * Height modes offered in the Display tab, mirrored onto `data-height-mode` on
+ * Height modes offered in the Global tab, mirrored onto `data-height-mode` on
  * the wrap. "fit" caps the gallery viewport at the node's own size in graph
  * mode and at the app panel in app mode; "fixed" caps it at `heightFixed`;
  * "unlimited" leaves it uncapped so the gallery grows with the preset library.
@@ -54,7 +55,7 @@ export default class PresetGallerySettings {
        with the library count and the dialog stays one size. */
     .j0n4t-pg-io-tree-field { flex: 1 ; min-height: 0 ; }
     .j0n4t-pg-io-tree-field > div { flex: 1 ; min-height: 0 ; }
-    #j0n4t-pg-tab-display > .j0n4t-pg-modal-field:first-child { flex: 1 ; min-height: 0 ; }
+    #j0n4t-pg-tab-global > .j0n4t-pg-modal-field:first-child { flex: 1 ; min-height: 0 ; }
     .j0n4t-pg-shortcuts-grid { display: grid ; grid-template-columns: 1fr 1fr; gap: 12px ; font-size: 11px; }
     .j0n4t-pg-shortcut-group { background: #1a1a1a ; border: 1px solid #333 ; border-radius: 4px ; padding: 8px 10px; }
     .j0n4t-pg-shortcut-group h4 { margin: 0 0 6px 0 ; color: #007acc ; font-size: 11px ; text-transform: uppercase ; letter-spacing: 0.5px; }
@@ -441,14 +442,14 @@ export default class PresetGallerySettings {
 
     const content = `
       <div class="j0n4t-pg-tab-nav">
-        <button type="button" class="j0n4t-pg-tab-btn active" data-tab="settings">Rolling Options</button>
-        <button type="button" class="j0n4t-pg-tab-btn" data-tab="display">Display</button>
+        <button type="button" class="j0n4t-pg-tab-btn active" data-tab="basket">Basket tab</button>
+        <button type="button" class="j0n4t-pg-tab-btn" data-tab="global">Global</button>
         <button type="button" class="j0n4t-pg-tab-btn" data-tab="shortcuts">Keyboard Shortcuts</button>
         <button type="button" class="j0n4t-pg-tab-btn" data-tab="io">Import / Export</button>
       </div>
 
-      <div id="j0n4t-pg-tab-settings" class="j0n4t-pg-tab-panel active">
-        <div class="j0n4t-pg-modal-field">
+      <div id="j0n4t-pg-tab-basket" class="j0n4t-pg-tab-panel active">
+        <div class="j0n4t-pg-modal-field" data-field="dice">
           <label>Basket Dice Roll Main Behavior</label>
           <select id="j0n4t-pg-dice-behavior">
             <option value="variants" ${this.diceBehavior === "variants" ? "selected" : ""}>Re-roll Variants Only</option>
@@ -456,7 +457,7 @@ export default class PresetGallerySettings {
           </select>
         </div>
 
-        <div class="j0n4t-pg-modal-field">
+        <div class="j0n4t-pg-modal-field" data-field="dice">
           <label>Preset Count Range for Rolling</label>
           <div style="display: flex; gap: 8px; align-items: center;">
             <input type="number" id="j0n4t-pg-roll-min" value="${this.rollMin}" min="1" max="100" style="width: 80px;" placeholder="Min" />
@@ -465,14 +466,14 @@ export default class PresetGallerySettings {
           </div>
         </div>
 
-        <div class="j0n4t-pg-modal-field">
+        <div class="j0n4t-pg-modal-field" data-field="dice">
           <label class="j0n4t-pg-checkbox-wrap" style="height: auto; cursor: pointer; display: flex; align-items: center; gap: 6px;">
             <input type="checkbox" id="j0n4t-pg-roll-on-gen" ${this.rollOnGeneration ? "checked" : ""} />
             Dice roll on each generation run
           </label>
         </div>
 
-        <div class="j0n4t-pg-modal-field">
+        <div class="j0n4t-pg-modal-field" data-field="dice">
           <label class="j0n4t-pg-checkbox-wrap" style="height: auto; cursor: pointer; display: flex; align-items: center; gap: 6px;">
             <input type="checkbox" id="j0n4t-pg-roll-on-seed" ${this.rollOnSeedChange ? "checked" : ""} />
             Dice roll on generation seed changes
@@ -485,8 +486,8 @@ export default class PresetGallerySettings {
         </div>
       </div>
 
-      <div id="j0n4t-pg-tab-display" class="j0n4t-pg-tab-panel">
-        <div class="j0n4t-pg-modal-field">
+      <div id="j0n4t-pg-tab-global" class="j0n4t-pg-tab-panel">
+        <div class="j0n4t-pg-modal-field" data-field="disabledLibraries">
           <label>Preset Libraries</label>
           <div id="j0n4t-pg-library-list" class="j0n4t-pg-library-list"></div>
           <div style="font-size: 10px; color: #888; line-height: 1.4;">
@@ -496,7 +497,7 @@ export default class PresetGallerySettings {
           </div>
         </div>
 
-        <div class="j0n4t-pg-modal-field">
+        <div class="j0n4t-pg-modal-field" data-field="qualifyChips">
           <label class="j0n4t-pg-checkbox-wrap" style="height: auto; cursor: pointer; display: flex; align-items: center; gap: 6px;">
             <input type="checkbox" id="j0n4t-pg-qualify-chips" ${this.qualifyChips ? "checked" : ""} />
             Tag basket chips with their library
@@ -508,18 +509,21 @@ export default class PresetGallerySettings {
           </div>
         </div>
 
-        <div class="j0n4t-pg-modal-field">
+        <div class="j0n4t-pg-modal-field" data-field="showChipLibraryBadges">
           <label class="j0n4t-pg-checkbox-wrap" style="height: auto; cursor: pointer; display: flex; align-items: center; gap: 6px;">
             <input type="checkbox" id="j0n4t-pg-show-chip-library-badges" ${this.showChipLibraryBadges ? "checked" : ""} />
             Show library badges on basket chips
           </label>
+        </div>
+
+        <div class="j0n4t-pg-modal-field" data-field="showGridLibraryBadges">
           <label class="j0n4t-pg-checkbox-wrap" style="height: auto; cursor: pointer; display: flex; align-items: center; gap: 6px;">
             <input type="checkbox" id="j0n4t-pg-show-grid-library-badges" ${this.showGridLibraryBadges ? "checked" : ""} />
             Show library badges on grid items
           </label>
         </div>
 
-        <div class="j0n4t-pg-modal-field">
+        <div class="j0n4t-pg-modal-field" data-field="heightMode">
           <label>Gallery Height</label>
           <select id="j0n4t-pg-height-mode">
             <option value="fit" ${this.heightMode === "fit" ? "selected" : ""}>Fit to node / panel</option>
@@ -528,12 +532,12 @@ export default class PresetGallerySettings {
           </select>
         </div>
 
-        <div class="j0n4t-pg-modal-field" id="j0n4t-pg-height-fixed-field">
+        <div class="j0n4t-pg-modal-field" id="j0n4t-pg-height-fixed-field" data-field="heightFixed">
           <label>Fixed Height (px)</label>
           <input type="number" id="j0n4t-pg-height-fixed" value="${this.heightFixed}" min="120" max="4000" />
         </div>
 
-        <div class="j0n4t-pg-modal-field">
+        <div class="j0n4t-pg-modal-field" data-field="rememberPanelSizes">
           <label class="j0n4t-pg-checkbox-wrap" style="height: auto; cursor: pointer; display: flex; align-items: center; gap: 6px;">
             <input type="checkbox" id="j0n4t-pg-remember-panels" ${this.rememberPanelSizes ? "checked" : ""} />
             Remember basket and editor sizes
@@ -668,6 +672,20 @@ export default class PresetGallerySettings {
         },
       ],
       onOpen: (modal) => {
+        // Each control declares the field it edits; the registry decides which
+        // scope panel it belongs to, so the layout has no second scope list.
+        /** @type {Record<string, Element | null>} */
+        const panels = {
+          tab: modal.querySelector("#j0n4t-pg-tab-basket"),
+          global: modal.querySelector("#j0n4t-pg-tab-global"),
+        };
+        modal.querySelectorAll("[data-field]").forEach((element) => {
+          const field = /** @type {HTMLElement} */ (element);
+          const scope = SCOPE_FIELDS[field.dataset.field || ""]?.scope;
+          const panel = scope ? panels[scope] : null;
+          panel?.appendChild(field);
+        });
+
         minInput = modal.querySelector("#j0n4t-pg-roll-min");
         maxInput = modal.querySelector("#j0n4t-pg-roll-max");
         genCheck = modal.querySelector("#j0n4t-pg-roll-on-gen");

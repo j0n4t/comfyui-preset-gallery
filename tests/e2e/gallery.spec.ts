@@ -114,12 +114,21 @@ async function openPanel(page: Page) {
   await expect(editor).not.toHaveClass(/collapsed/);
 }
 
-/** Open the settings modal on its Display tab, where the gallery options live. */
+/** Open the settings modal on its Basket tab, where tab-scoped options live. */
+async function openBasketSettings(page: Page) {
+  await page.locator("#j0n4t-pg-config-btn").click();
+  const modal = page.locator(".j0n4t-pg-modal-overlay");
+  await expect(modal).toBeVisible();
+  await modal.locator('.j0n4t-pg-tab-btn[data-tab="basket"]').click();
+  return modal;
+}
+
+/** Open the settings modal on its Global tab, where gallery options live. */
 async function openDisplayTab(page: Page) {
   await page.locator("#j0n4t-pg-config-btn").click();
   const modal = page.locator(".j0n4t-pg-modal-overlay");
   await expect(modal).toBeVisible();
-  await modal.locator('.j0n4t-pg-tab-btn[data-tab="display"]').click();
+  await modal.locator('.j0n4t-pg-tab-btn[data-tab="global"]').click();
   return modal;
 }
 
@@ -1447,7 +1456,7 @@ test.describe("preset libraries", () => {
   }) => {
     await expect(page.locator(".j0n4t-pg-item")).toHaveCount(ITEMS_MERGED);
 
-    const modal = await openDisplayTab(page);
+    const modal = await openBasketSettings(page);
     const rows = modal.locator(".j0n4t-pg-library-row");
     await expect(rows).toHaveCount(LIBRARIES.length);
     await expect(rows.nth(0)).toHaveAttribute("data-id", "main");
@@ -1481,7 +1490,7 @@ test.describe("preset libraries", () => {
   });
 
   test("the first library in the list wins a shared name", async ({ page }) => {
-    const modal = await openDisplayTab(page);
+    const modal = await openBasketSettings(page);
     // moving sample up puts it first, so it takes the plain key
     await modal
       .locator('.j0n4t-pg-library-row[data-id="sample"] button[data-role="up"]')
@@ -1501,7 +1510,7 @@ test.describe("preset libraries", () => {
   });
 
   test("a library choice survives a reload", async ({ page }) => {
-    const modal = await openDisplayTab(page);
+    const modal = await openBasketSettings(page);
     await modal
       .locator(
         '.j0n4t-pg-library-row[data-id="sample"] input[data-role="enabled"]',
@@ -1526,7 +1535,7 @@ test.describe("preset libraries", () => {
   }) => {
     await expect(page.locator(".j0n4t-pg-item")).toHaveCount(ITEMS_MERGED);
 
-    let modal = await openDisplayTab(page);
+    let modal = await openBasketSettings(page);
     const sample = modal.locator(
       '.j0n4t-pg-library-row[data-id="sample"] input[data-role="enabled"]',
     );
@@ -1542,7 +1551,7 @@ test.describe("preset libraries", () => {
       .poll(() => page.locator(".j0n4t-pg-item").count())
       .toBe(ITEMS_MAIN);
 
-    modal = await openDisplayTab(page);
+    modal = await openBasketSettings(page);
     const sampleInNewTab = modal.locator(
       '.j0n4t-pg-library-row[data-id="sample"] input[data-role="enabled"]',
     );
@@ -1558,7 +1567,7 @@ test.describe("preset libraries", () => {
     await expect
       .poll(() => page.locator(".j0n4t-pg-item").count())
       .toBe(ITEMS_MAIN);
-    modal = await openDisplayTab(page);
+    modal = await openBasketSettings(page);
     await expect(
       modal.locator(
         '.j0n4t-pg-library-row[data-id="sample"] input[data-role="enabled"]',

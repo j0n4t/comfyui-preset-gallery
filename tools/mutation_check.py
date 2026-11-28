@@ -1107,6 +1107,15 @@ MUTATIONS = [
      "  get heightMode() {\n    return this.context.scopes.get(\"heightMode\");\n  }",
      "  get heightMode() {\n    return \"fit\";\n  }",
      "tests/unit/preset_gallery_settings.test.ts"),
+    # Modal panels are chosen from the registry scope of each control.
+    ("web/PresetGallerySettings.js",
+     "          const scope = SCOPE_FIELDS[field.dataset.field || \"\"]?.scope;",
+     "          const scope = undefined;",
+     "tests/unit/preset_gallery_settings.test.ts"),
+    ("web/PresetGallerySettings.js",
+     "          tab: modal.querySelector(\"#j0n4t-pg-tab-basket\"),",
+     "          tab: modal.querySelector(\"#j0n4t-pg-tab-global\"),",
+     "tests/unit/preset_gallery_settings.test.ts"),
 ]
 
 
