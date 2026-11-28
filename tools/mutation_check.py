@@ -159,17 +159,16 @@ MUTATIONS = [
      "      const consequenceHtml =\n"
      "        true",
      "tests/unit/library_picker.test.ts"),
-    # The scope decides the container: narrowing the bundle scope to one
-    # library still has to write an archive, or the file stops matching the
-    # scope the user picked.
+    # Export always writes one archive, even when only one library is left
+    # checked; the scope chooser is gone, so there is no single-file path.
     ("web/PresetGallerySettings.js",
-     "        if (!isBundle && rows.length === 1) {",
-     "        if (rows.length === 1) {",
+     "        await ExportUtils.exportLibraryBundle(",
+     "        await ExportUtils.exportPresets(",
      "tests/unit/preset_gallery_settings.test.ts"),
     # A row with nothing checked is left out of the export, not written as a
     # library with no presets.
     ("web/PresetGallerySettings.js",
-     "        const rows = (picker?.getRows() || []).filter(\n"
+     "        const rows = (tree?.getRows() || []).filter(\n"
      "          (row) => row.selectedKeys.length > 0,\n"
      "        );",
      "        const rows = picker?.getRows() || [];",
@@ -965,11 +964,8 @@ MUTATIONS = [
      "treeEl.replaceChildren(tree.element);",
      "tests/unit/preset_gallery_settings.test.ts"),
     ("web/PresetGallerySettings.js",
-     "ExportUtils.mountLibraryPicker(\n"
-     "        /** @type {HTMLElement} */ (bundleTreeEl),\n"
-     "        bundleTree,\n"
-     "      );",
-     "bundleTreeEl.replaceChildren(bundleTree.element);",
+     "ExportUtils.mountLibraryPicker(/** @type {HTMLElement} */ (treeEl), tree);",
+     "treeEl.replaceChildren(tree.element);",
      "tests/unit/preset_gallery_settings.test.ts"),
     ("web/ModalUtils.js",
      ".j0n4t-pg-modal-tree-list { height: 55vh; max-height: 560px; }",

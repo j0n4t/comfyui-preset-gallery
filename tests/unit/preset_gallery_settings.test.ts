@@ -992,7 +992,7 @@ const SERVED: ServedLibrary[] = [
   { id: "styles", name: "Styles", default: false },
 ];
 
-test("the Import / Export tab exports the libraries picked in bundle scope", async () => {
+test("the Import / Export tab exports the libraries picked in its picker", async () => {
   fakeStorage();
   const { settings } = makeSettings();
   const restoreLibraries = stubServedLibraries(SERVED, {
@@ -1017,20 +1017,17 @@ test("the Import / Export tab exports the libraries picked in bundle scope", asy
     )?.click();
     await tick(20);
 
-    const scope = modal.querySelector<HTMLSelectElement>(
-      "#j0n4t-pg-io-scope",
+    assert.equal(
+      modal.querySelector("#j0n4t-pg-io-scope"),
+      null,
+      "the scope chooser is gone",
     );
-    assert.ok(scope);
-    scope.value = "bundle";
-    scope.dispatchEvent(new Event("change"));
-    await tick();
-
     const boxes = modal.querySelectorAll<HTMLInputElement>(
-      "#j0n4t-pg-io-bundle-tree .j0n4t-pg-bundle-lib-cb",
+      "#j0n4t-pg-io-tree .j0n4t-pg-bundle-lib-cb",
     );
     assert.equal(boxes.length, 2, "one row per library");
     assert.ok(boxes[0].checked && boxes[1].checked, "every library is picked");
-    const treeMount = modal.querySelector("#j0n4t-pg-io-bundle-tree");
+    const treeMount = modal.querySelector("#j0n4t-pg-io-tree");
     assert.ok(
       treeMount?.classList.contains("j0n4t-pg-picker-viewport"),
       "the export picker uses the shared pinned-header layout",
@@ -1081,7 +1078,7 @@ test("the Import / Export tab exports the libraries picked in bundle scope", asy
   }
 });
 
-test("the Import / Export tab exports the selected presets of one library", async () => {
+test("one library can be exported by unselecting the others", async () => {
   fakeStorage();
   const { settings } = makeSettings();
   const restoreLibraries = stubServedLibraries(SERVED, {
@@ -1091,13 +1088,12 @@ test("the Import / Export tab exports the selected presets of one library", asyn
     },
     styles: { "Urban/Night": { preset: "night" } },
   });
-  const originalExport = ExportUtils.exportPresets;
-  /** @type {Record<string, unknown> | undefined} */
-  let exported: Record<string, unknown> | undefined;
+  const originalExport = ExportUtils.exportLibraryBundle;
+  let exported: unknown[] = [];
 
   try {
-    ExportUtils.exportPresets = async (config) => {
-      exported = config as Record<string, unknown>;
+    ExportUtils.exportLibraryBundle = async (...args) => {
+      exported = args;
     };
 
     const promise = settings.openModal();
@@ -1109,32 +1105,15 @@ test("the Import / Export tab exports the selected presets of one library", asyn
     )?.click();
     await tick(20);
 
-    const librarySelect = modal.querySelector<HTMLSelectElement>(
-      "#j0n4t-pg-io-library",
+    const libBoxes = modal.querySelectorAll<HTMLInputElement>(
+      "#j0n4t-pg-io-tree .j0n4t-pg-bundle-lib-cb",
     );
-    assert.ok(librarySelect);
-    assert.deepEqual(
-      Array.from(librarySelect.options).map((option) => option.value),
-      ["main", "styles"],
-    );
-    assert.equal(librarySelect.value, "main");
+    assert.equal(libBoxes.length, 2, "one row per served library");
+    libBoxes[1].checked = false;
+    libBoxes[1].dispatchEvent(new Event("change"));
 
     const boxes = modal.querySelectorAll<HTMLInputElement>(
       "#j0n4t-pg-io-tree .j0n4t-pg-item-cb",
-    );
-    assert.equal(boxes.length, 2);
-    const singleMount = modal.querySelector("#j0n4t-pg-io-tree");
-    assert.ok(
-      singleMount?.classList.contains("j0n4t-pg-picker-viewport"),
-      "the single-library export uses the same picker layout",
-    );
-    assert.ok(
-      singleMount
-        ?.querySelector(".j0n4t-pg-picker-items")
-        ?.previousElementSibling?.classList.contains(
-          "j0n4t-pg-tree-group-header",
-        ),
-      "its library header sits above the scrolling preset list",
     );
     for (const box of boxes) {
       box.checked = false;
@@ -1150,17 +1129,24 @@ test("the Import / Export tab exports the selected presets of one library", asyn
     modal.querySelector<HTMLButtonElement>("#j0n4t-pg-io-export")?.click();
     await tick(20);
 
-    assert.equal(exported?.libraryId, "main");
-    assert.equal(exported?.libraryName, "Main");
-    assert.equal(exported?.format, "zip");
-    assert.equal(exported?.mode, "full");
-    assert.equal(exported?.includeColors, true);
-    assert.deepEqual(exported?.selectedKeys, ["Faces/Portrait"]);
+    assert.deepEqual(
+      (exported[0] as Array<{ id: string }>).map((library) => library.id),
+      ["main"],
+      "only the library left checked is exported",
+    );
+    assert.deepEqual(
+      (exported[5] as Record<string, string[]>).main,
+      ["Faces/Portrait"],
+      "only the selected preset is exported",
+    );
+    assert.equal(exported[2], "zip");
+    assert.equal(exported[3], "full");
+    assert.equal(exported[4], true);
 
     modal.querySelector<HTMLButtonElement>('button[data-index="0"]')?.click();
     assert.equal(await promise, false);
   } finally {
-    ExportUtils.exportPresets = originalExport;
+    ExportUtils.exportLibraryBundle = originalExport;
     restoreLibraries();
   }
 });

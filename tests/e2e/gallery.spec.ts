@@ -810,19 +810,26 @@ test.describe("editor", () => {
     await openPanel(page);
     const settings = await openIoTab(page);
     await settings.locator("#j0n4t-pg-io-format").selectOption("json");
+    // Bundle archives always go through JSZip, even with JSON entries.
+    await page.evaluate(readFileSync("web/lib/jszip.min.js", "utf8"));
     for (const checkbox of await settings
       .locator("#j0n4t-pg-io-tree .j0n4t-pg-item-cb")
       .all()) {
       await checkbox.uncheck();
     }
+    // Both libraries can hold Faces/Portrait; pick the first (main) row.
     await settings
-      .locator('#j0n4t-pg-io-tree .j0n4t-pg-item-cb[value="Faces/Portrait"]')
+      .locator("#j0n4t-pg-io-tree .j0n4t-pg-bundle-group")
+      .first()
+      .locator('.j0n4t-pg-item-cb[value="Faces/Portrait"]')
       .check();
 
     const downloadPromise = page.waitForEvent("download");
     await settings.locator("#j0n4t-pg-io-export").click();
     const download = await downloadPromise;
-    expect(download.suggestedFilename()).toBe("Main_full.json");
+    expect(download.suggestedFilename()).toBe(
+      "preset_gallery_libraries_full.zip",
+    );
     const file = await download.createReadStream();
     expect(file).not.toBeNull();
   });
@@ -832,7 +839,6 @@ test.describe("editor", () => {
   }) => {
     await openPanel(page);
     const settings = await openIoTab(page);
-    await settings.locator("#j0n4t-pg-io-scope").selectOption("bundle");
 
     // The zip layout needs a zip library; the repo ships one the harness can use.
     await page.evaluate(readFileSync("web/lib/jszip.min.js", "utf8"));
@@ -900,9 +906,8 @@ test.describe("editor", () => {
     await openPanel(page);
 
     const settings = await openIoTab(page);
-    await settings.locator("#j0n4t-pg-io-scope").selectOption("bundle");
     const macro = settings.locator(
-      "#j0n4t-pg-io-bundle-tree .j0n4t-pg-item-cb[value='faces/macro']",
+      "#j0n4t-pg-io-tree .j0n4t-pg-item-cb[value='faces/macro']",
     );
     await expect(macro).toHaveCount(1);
     await macro.uncheck();

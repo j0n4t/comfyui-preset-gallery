@@ -90,9 +90,9 @@ the destination - an existing library merges and reports how many presets
 clash, a new name creates a library - and in export it is the library that gets
 written. `library#folder` in a folder rename moves presets into another row.
 Imported keys are normalized to lowercase with underscores, matching what the
-editor writes. Exporting with the **All libraries (bundle)** scope always
-writes one archive; **Single library** writes one file, unless a folder move
-added a row. Importing a bundle shows one row per library, so a bundle can be
+editor writes. Export always writes one archive from the libraries left
+checked; unselect all but one to export a single library. Importing a bundle
+shows one row per library, so a bundle can be
 restored, partly imported, merged into an existing library, or imported under a
 new name of its own.
 

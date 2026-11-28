@@ -616,20 +616,6 @@ export default class PresetGallerySettings {
       <div id="j0n4t-pg-tab-io" class="j0n4t-pg-tab-panel">
         <div class="j0n4t-pg-modal-row">
           <div class="j0n4t-pg-modal-field" style="flex: 1;">
-            <label>Export Scope</label>
-            <select id="j0n4t-pg-io-scope">
-              <option value="single">Single library</option>
-              <option value="bundle">All libraries (bundle)</option>
-            </select>
-          </div>
-          <div class="j0n4t-pg-modal-field" id="j0n4t-pg-io-single-field" style="flex: 1;">
-            <label for="j0n4t-pg-io-library">Library</label>
-            <select id="j0n4t-pg-io-library"></select>
-          </div>
-        </div>
-
-        <div class="j0n4t-pg-modal-row">
-          <div class="j0n4t-pg-modal-field" style="flex: 1;">
             <label>File Layout</label>
             <select id="j0n4t-pg-io-format">
               <option value="zip">ZIP (one file per preset)</option>
@@ -653,13 +639,8 @@ export default class PresetGallerySettings {
           </label>
         </div>
 
-        <div class="j0n4t-pg-modal-field j0n4t-pg-io-tree-field" id="j0n4t-pg-io-bundle-field" style="display: none;">
-          <label>Select Libraries & Presets to Export</label>
-          <div id="j0n4t-pg-io-bundle-tree"></div>
-        </div>
-
         <div class="j0n4t-pg-modal-field j0n4t-pg-io-tree-field" id="j0n4t-pg-io-tree-field">
-          <label>Select Presets & Groups to Export</label>
+          <label>Select Libraries & Presets to Export</label>
           <div id="j0n4t-pg-io-tree"></div>
         </div>
 
@@ -804,10 +785,10 @@ export default class PresetGallerySettings {
   /**
    * Fill the Import / Export tab from the server.
    *
-   * The tab hosts both flows: a single-library export, which is what the editor
-   * buttons used to offer, and a whole-bundle export, plus the import picker.
-   * Libraries and their caches are read on every open, so a library created
-   * elsewhere is already listed by the time the tab is opened.
+   * The export picker always shows one row per served library, so exporting a
+   * single library means unselecting the others. Libraries and their caches
+   * are read on every open, so a library created elsewhere is already listed
+   * by the time the tab is opened.
    * @param {HTMLDivElement} modal
    */
   async syncIoTab(modal) {
@@ -825,32 +806,10 @@ export default class PresetGallerySettings {
       served.map((library) => library.id),
     );
 
-    /** @type {string} */
-    let libraryId = served[0].id;
-    /**
-     * One picker per scope; each row is a library and holds that library's
-     * preset tree, so what is checked in a row is what gets written from it.
-     * @type {{ getRows: () => Array<{ name: string, presets: PresetCache, selectedKeys: string[] }>, element: HTMLElement } | null}
-     */
-    let tree = null;
     /** @type {{ getRows: () => Array<{ name: string, presets: PresetCache, selectedKeys: string[] }>, element: HTMLElement } | null} */
-    let bundleTree = null;
+    let tree = null;
 
-    const scopeEl = /** @type {HTMLSelectElement | null} */ (
-      modal.querySelector("#j0n4t-pg-io-scope")
-    );
-    const singleField = /** @type {HTMLElement | null} */ (
-      modal.querySelector("#j0n4t-pg-io-single-field")
-    );
-    const bundleField = /** @type {HTMLElement | null} */ (
-      modal.querySelector("#j0n4t-pg-io-bundle-field")
-    );
-    const libraryEl = /** @type {HTMLSelectElement | null} */ (
-      modal.querySelector("#j0n4t-pg-io-library")
-    );
-    const bundleTreeEl = modal.querySelector("#j0n4t-pg-io-bundle-tree");
     const treeEl = modal.querySelector("#j0n4t-pg-io-tree");
-    const treeField = modal.querySelector("#j0n4t-pg-io-tree-field");
     const formatEl = /** @type {HTMLSelectElement | null} */ (
       modal.querySelector("#j0n4t-pg-io-format")
     );
@@ -861,38 +820,8 @@ export default class PresetGallerySettings {
       modal.querySelector("#j0n4t-pg-io-colors")
     );
 
-    const renderTree = () => {
-      if (!treeEl) return;
+    if (treeEl) {
       tree = ExportUtils.buildLibraryPicker({
-        rows: [
-          {
-            sourceId: libraryId,
-            name: libraryId,
-            presets: caches[libraryId] || {},
-          },
-        ],
-        served,
-        mode: "export",
-      });
-      ExportUtils.mountLibraryPicker(/** @type {HTMLElement} */ (treeEl), tree);
-    };
-
-    const renderLibrarySelect = () => {
-      if (!libraryEl) return;
-      libraryEl.replaceChildren(
-        ...served.map((library) => {
-          const option = document.createElement("option");
-          option.value = library.id;
-          option.textContent = library.name;
-          if (library.id === libraryId) option.selected = true;
-          return option;
-        }),
-      );
-    };
-
-    const renderBundleTree = () => {
-      if (!bundleTreeEl) return;
-      bundleTree = ExportUtils.buildLibraryPicker({
         rows: served.map((library) => ({
           sourceId: library.id,
           name: library.id,
@@ -901,35 +830,8 @@ export default class PresetGallerySettings {
         served,
         mode: "export",
       });
-      ExportUtils.mountLibraryPicker(
-        /** @type {HTMLElement} */ (bundleTreeEl),
-        bundleTree,
-      );
-    };
-
-    const syncScope = () => {
-      const isBundle = scopeEl?.value === "bundle";
-      if (singleField) singleField.style.display = isBundle ? "none" : "";
-      if (bundleField) bundleField.style.display = isBundle ? "" : "none";
-      if (treeField) {
-        /** @type {HTMLElement} */ (treeField).style.display = isBundle
-          ? "none"
-          : "";
-      }
-      // The bundle tree is built only when it is on screen: hidden in the DOM it
-      // would still answer every unscoped preset query in the modal.
-      if (isBundle && !bundleTree) renderBundleTree();
-    };
-
-    scopeEl?.addEventListener("change", syncScope);
-    libraryEl?.addEventListener("change", () => {
-      libraryId = /** @type {HTMLSelectElement} */ (libraryEl).value;
-      renderTree();
-    });
-
-    renderLibrarySelect();
-    renderTree();
-    syncScope();
+      ExportUtils.mountLibraryPicker(/** @type {HTMLElement} */ (treeEl), tree);
+    }
 
     modal
       .querySelector("#j0n4t-pg-io-export")
@@ -937,9 +839,7 @@ export default class PresetGallerySettings {
         const format = formatEl?.value || "zip";
         const exportMode = modeEl?.value || "full";
         const includeColors = colorsEl ? colorsEl.checked : true;
-        const isBundle = scopeEl?.value === "bundle";
-        const picker = isBundle ? bundleTree : tree;
-        const rows = (picker?.getRows() || []).filter(
+        const rows = (tree?.getRows() || []).filter(
           (row) => row.selectedKeys.length > 0,
         );
 
@@ -958,24 +858,6 @@ export default class PresetGallerySettings {
          */
         const displayName = (id) =>
           served.find((library) => library.id === id)?.name ?? id;
-
-        // The scope decides the container: All libraries always writes one
-        // archive, so the file the user gets matches the scope they picked.
-        // Single library writes one file - unless a folder move added a row,
-        // because the moved presets have to go somewhere.
-        if (!isBundle && rows.length === 1) {
-          const row = rows[0];
-          await ExportUtils.exportPresets({
-            format,
-            mode: exportMode,
-            selectedKeys: row.selectedKeys,
-            includeColors,
-            editedPresets: row.presets,
-            libraryId: row.name,
-            libraryName: displayName(row.name),
-          });
-          return;
-        }
 
         await ExportUtils.exportLibraryBundle(
           rows.map((row) => ({ id: row.name, name: displayName(row.name) })),
@@ -996,7 +878,7 @@ export default class PresetGallerySettings {
     fileInput?.addEventListener("change", async () => {
       const file = fileInput.files?.[0];
       if (!file) return;
-      const result = await ExportUtils.importFile(file, libraryId);
+      const result = await ExportUtils.importFile(file, served[0].id);
       if (result.success) {
         await this.context.refreshLibraries?.();
         await ModalUtils.alert("Presets imported successfully!");
