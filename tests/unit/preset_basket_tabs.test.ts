@@ -36,34 +36,18 @@ function makeEnv({
   nodeId = "pg_test",
   selection = [] as string[],
   pins = [] as string[],
-  settings = null as {
-    rememberDicePerTab: boolean;
-    diceBehavior: string;
-    rollOnGeneration: boolean;
-    rollOnSeedChange: boolean;
-    rollMin: number;
-    rollMax: number;
-  } | null,
 }: {
   storage?: ReturnType<typeof fakeStorage>;
   nodeId?: string;
   selection?: string[];
   pins?: string[];
-  settings?: {
-    rememberDicePerTab: boolean;
-    diceBehavior: string;
-    rollOnGeneration: boolean;
-    rollOnSeedChange: boolean;
-    rollMin: number;
-    rollMax: number;
-  } | null;
 } = {}) {
   const pinned = new Set<string>(pins);
   const rollManager = new RollManager();
   const calls = {
     restoreTabSelection: [] as BasketTab[],
     updateWidgetValue: [] as string[][],
-    reloadTabLibraries: 0,
+    reloadTabSettings: 0,
   };
   let widgetValue = selection.join(", ");
 
@@ -75,7 +59,6 @@ function makeEnv({
         .filter(Boolean),
     pinnedChips: pinned,
     rollManager,
-    settings,
     restoreTabSelection: (tab: BasketTab) => {
       calls.restoreTabSelection.push(tab);
       widgetValue = (tab.basket || []).join(", ");
@@ -87,8 +70,8 @@ function makeEnv({
       calls.updateWidgetValue.push(arr);
       widgetValue = arr.join(", ");
     },
-    reloadTabLibraries: () => {
-      calls.reloadTabLibraries++;
+    reloadTabSettings: () => {
+      calls.reloadTabSettings++;
     },
   };
 
@@ -305,7 +288,7 @@ test("switchTo snapshots the outgoing tab, installs the incoming one and persist
   assert.deepEqual(env.tabs.tabs[0].pins, ["faces/portrait"]);
   assert.equal(env.widgetValue(), "faces/macro");
   assert.equal(writes, 1, "one storage write for the whole switch");
-  assert.equal(env.calls.reloadTabLibraries, 1);
+  assert.equal(env.calls.reloadTabSettings, 1);
 });
 
 test("switchTo refuses the active tab and unknown ids", () => {
@@ -679,48 +662,6 @@ test("snapshotList records the selection the basket rendered and persists", () =
     env.storage._map.get(SCOPED_KEY)!,
   );
   assert.deepEqual(saved.basketTabs.tabs[0].basket, ["faces/macro"]);
-});
-
-// --- per-tab rolling options ---
-
-test("snapshot records the rolling options while the option is on", () => {
-  const env = makeEnv({
-    settings: {
-      rememberDicePerTab: true,
-      diceBehavior: "overwrite",
-      rollOnGeneration: true,
-      rollOnSeedChange: false,
-      rollMin: 3,
-      rollMax: 9,
-    },
-  });
-  env.tabs.load();
-  env.tabs.snapshot();
-
-  assert.deepEqual(env.tabs.tabs[0].dice, {
-    behavior: "overwrite",
-    onGeneration: true,
-    onSeedChange: false,
-    min: 3,
-    max: 9,
-  });
-});
-
-test("snapshot leaves the rolling options out while the option is off", () => {
-  const env = makeEnv({
-    settings: {
-      rememberDicePerTab: false,
-      diceBehavior: "overwrite",
-      rollOnGeneration: true,
-      rollOnSeedChange: true,
-      rollMin: 1,
-      rollMax: 2,
-    },
-  });
-  env.tabs.load();
-  env.tabs.snapshot();
-
-  assert.equal(env.tabs.tabs[0].dice, undefined);
 });
 
 test("newId never collides with an existing tab", () => {

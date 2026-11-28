@@ -62,9 +62,10 @@ test("legacy and malformed values are ignored", () => {
   assert.deepEqual(scopes.get("pins"), ["a"], "non-string ids are dropped");
 });
 
-test("the library fields are tab-scoped", () => {
+test("the library and dice fields are tab-scoped", () => {
   assert.equal(SCOPE_FIELDS.disabledLibraries.scope, "tab");
   assert.equal(SCOPE_FIELDS.libraryOrder.scope, "tab");
+  assert.equal(SCOPE_FIELDS.dice.scope, "tab");
 });
 
 const TAB_FIELD = {

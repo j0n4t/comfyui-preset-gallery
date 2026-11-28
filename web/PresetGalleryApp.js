@@ -421,9 +421,6 @@ export default class PresetGalleryApp {
     this.session.rollManager.rolls = JSON.parse(
       JSON.stringify(tab.rolls || {}),
     );
-    if (this.settings?.rememberDicePerTab && tab.dice) {
-      this.settings.applyTabDice(tab.dice);
-    }
     this.writeSelection(tab.basket || []);
   }
 
@@ -573,11 +570,11 @@ export default class PresetGalleryApp {
   }
 
   /**
-   * Re-merge the grid for the libraries owned by the newly active tab. The
-   * tab switch already installed its pins and selection; only a changed set
-   * needs a fetch and a second render.
+   * Apply the options owned by the newly active tab: mirror its dice state
+   * and re-merge the grid only when the library set actually changed.
    */
-  reloadTabLibraries() {
+  reloadTabSettings() {
+    this.settings?.updateDiceVisuals();
     if (!this.settings) return;
     const ids = this.settings.enabledIds();
     const current = this.enabledIds || [];

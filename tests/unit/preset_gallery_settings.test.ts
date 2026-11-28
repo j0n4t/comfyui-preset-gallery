@@ -127,14 +127,15 @@ test("loads defaults when nothing is saved", () => {
 
 test("loads previously saved values", () => {
   fakeStorage({
-    pg_settings: JSON.stringify({
-      rollMin: 3,
-      rollMax: 7,
-      rollOnGeneration: true,
-      rollOnSeedChange: true,
-      diceBehavior: "overwrite",
-      heightMode: "fixed",
-      heightFixed: 420,
+    pg_settings: JSON.stringify({ heightMode: "fixed", heightFixed: 420 }),
+    [SCOPED_KEY]: JSON.stringify({
+      dice: {
+        behavior: "overwrite",
+        onGeneration: true,
+        onSeedChange: true,
+        min: 3,
+        max: 7,
+      },
     }),
   });
   const { settings } = makeSettings();
@@ -195,12 +196,6 @@ test("save writes all preferences", () => {
   assert.equal(
     map.get("pg_settings"),
     JSON.stringify({
-      rollMin: 4,
-      rollMax: 9,
-      rollOnGeneration: true,
-      rollOnSeedChange: true,
-      diceBehavior: "overwrite",
-      rememberDicePerTab: false,
       heightMode: "fixed",
       heightFixed: 300,
       rememberPanelSizes: true,
@@ -209,6 +204,16 @@ test("save writes all preferences", () => {
       showChipLibraryBadges: true,
       showGridLibraryBadges: true,
     }),
+  );
+  assert.deepEqual(
+    (JSON.parse(map.get(SCOPED_KEY)!) as Record<string, unknown>).dice,
+    {
+      behavior: "overwrite",
+      onGeneration: true,
+      onSeedChange: true,
+      min: 4,
+      max: 9,
+    },
   );
 });
 
@@ -264,8 +269,8 @@ test("toggling the dice flips the saved behavior and the button class", async ()
   assert.ok(btn.classList.contains("roll-overwrite"));
   assert.ok(!btn.classList.contains("roll-variants"));
   assert.equal(
-    (JSON.parse(map.get("pg_settings")!) as { diceBehavior: string })
-      .diceBehavior,
+    (JSON.parse(map.get(SCOPED_KEY)!) as { dice: { behavior: string } }).dice
+      .behavior,
     "overwrite",
   );
 
@@ -275,21 +280,15 @@ test("toggling the dice flips the saved behavior and the button class", async ()
   assert.ok(!btn.classList.contains("roll-overwrite"));
 });
 
-// --- per-tab rolling options ---
+// --- tab-scoped rolling options ---
 
-test("loads a saved rememberDicePerTab flag", () => {
-  fakeStorage({ pg_settings: JSON.stringify({ rememberDicePerTab: true }) });
-  const { settings } = makeSettings();
-  assert.equal(settings.rememberDicePerTab, true);
-});
-
-test("applyTabDice installs, persists and mirrors a tab's rolling options", async () => {
+test("rolling options are read from the active tab's scope", async () => {
   const map = fakeStorage();
   makeDiceButton();
   const { settings } = makeSettings();
   await tick();
 
-  settings.applyTabDice({
+  settings.context.scopes.set("dice", {
     behavior: "overwrite",
     onGeneration: true,
     onSeedChange: true,
@@ -302,68 +301,49 @@ test("applyTabDice installs, persists and mirrors a tab's rolling options", asyn
   assert.equal(settings.rollOnSeedChange, true);
   assert.equal(settings.rollMin, 2);
   assert.equal(settings.rollMax, 4);
-  const saved = JSON.parse(map.get("pg_settings")!) as Record<string, unknown>;
-  assert.equal(saved.diceBehavior, "overwrite");
-  assert.equal(saved.rollOnGeneration, true);
-  assert.equal(saved.rollMin, 2);
-  const btn = document.querySelector<HTMLButtonElement>(
-    ".j0n4t-pg-basket-reroll-btn",
-  )!;
-  assert.ok(btn.classList.contains("roll-overwrite"));
-  assert.ok(btn.classList.contains("auto-roll"));
-  assert.ok(btn.classList.contains("auto-roll-seed"));
-});
-
-test("applyTabDice validates a corrupt snapshot", () => {
-  fakeStorage();
-  const { settings } = makeSettings();
-
-  settings.applyTabDice({
-    behavior: "sideways",
-    onGeneration: true,
-    onSeedChange: false,
-    min: 0,
-    max: -3,
-  } as unknown as BasketTabDice);
-
-  assert.equal(settings.diceBehavior, "variants");
-  assert.equal(settings.rollMin, 10, "0 is not a count");
   assert.equal(
-    settings.rollMax,
-    20,
-    "a negative max falls back to the default",
+    (
+      (JSON.parse(map.get(SCOPED_KEY)!) as Record<string, unknown>)
+        .dice as { behavior: string }
+    ).behavior,
+    "overwrite",
   );
-
-  settings.applyTabDice({
-    behavior: "overwrite",
-    onGeneration: false,
-    onSeedChange: false,
-    min: 7,
-    max: 5,
-  });
-  assert.equal(settings.rollMin, 7);
-  assert.equal(settings.rollMax, 7, "the max is raised to the min");
 });
 
-test("the Rolling Options tab offers the per-tab flag and saves it", async () => {
+test("a corrupt scoped dice value falls back to the defaults", () => {
+  fakeStorage({
+    [SCOPED_KEY]: JSON.stringify({
+      dice: { behavior: "sideways", min: 0, max: -3, onGeneration: true },
+    }),
+  });
+  const { settings } = makeSettings();
+  assert.equal(settings.diceBehavior, "variants");
+  assert.equal(settings.rollMin, 10);
+  assert.equal(settings.rollMax, 20);
+  assert.equal(settings.rollOnGeneration, true, "a valid boolean is kept");
+});
+
+test("the Rolling Options tab writes dice values to the active tab", async () => {
   const map = fakeStorage();
   const { settings } = makeSettings();
   const promise = settings.openModal();
   const modal = document.querySelector(".j0n4t-pg-modal-overlay")!;
-  const check = modal.querySelector<HTMLInputElement>(
-    "#j0n4t-pg-remember-dice-tab",
-  )!;
-  assert.equal(check.checked, false, "off by default");
-
-  check.checked = true;
+  modal.querySelector<HTMLInputElement>("#j0n4t-pg-roll-min")!.value = "2";
+  modal.querySelector<HTMLInputElement>("#j0n4t-pg-roll-max")!.value = "4";
+  modal.querySelector<HTMLSelectElement>("#j0n4t-pg-dice-behavior")!.value =
+    "overwrite";
   modal.querySelector<HTMLButtonElement>('button[data-index="1"]')?.click();
 
   assert.equal(await promise, true);
-  assert.equal(settings.rememberDicePerTab, true);
-  assert.equal(
-    (JSON.parse(map.get("pg_settings")!) as Record<string, unknown>)
-      .rememberDicePerTab,
-    true,
+  assert.deepEqual(
+    (JSON.parse(map.get(SCOPED_KEY)!) as Record<string, unknown>).dice,
+    {
+      behavior: "overwrite",
+      onGeneration: false,
+      onSeedChange: false,
+      min: 2,
+      max: 4,
+    },
   );
 });
 
@@ -438,12 +418,6 @@ test("openModal save persists the inputs and syncs the widget", async () => {
   assert.equal(
     map.get("pg_settings"),
     JSON.stringify({
-      rollMin: 3,
-      rollMax: 7,
-      rollOnGeneration: true,
-      rollOnSeedChange: false,
-      diceBehavior: "overwrite",
-      rememberDicePerTab: false,
       heightMode: "fit",
       heightFixed: 640,
       rememberPanelSizes: false,
@@ -477,9 +451,11 @@ test("openModal save clamps an invalid min and an empty max to at least the min"
     1,
     "an unparsable max reads as 0 and is raised to the min",
   );
-  const saved = JSON.parse(map.get("pg_settings")!) as Record<string, unknown>;
-  assert.equal(saved.rollMin, 1);
-  assert.equal(saved.rollMax, 1);
+  const saved = JSON.parse(map.get(SCOPED_KEY)!) as {
+    dice: { min: number; max: number };
+  };
+  assert.equal(saved.dice.min, 1);
+  assert.equal(saved.dice.max, 1);
 });
 
 test("openModal save keeps the max at least equal to the min", async () => {
@@ -494,8 +470,10 @@ test("openModal save keeps the max at least equal to the min", async () => {
 
   assert.equal(await promise, true);
   assert.equal(settings.rollMax, 5, "a max below the min is raised to the min");
-  const saved = JSON.parse(map.get("pg_settings")!) as Record<string, unknown>;
-  assert.equal(saved.rollMax, 5);
+  const saved = JSON.parse(map.get(SCOPED_KEY)!) as {
+    dice: { max: number };
+  };
+  assert.equal(saved.dice.max, 5);
 });
 
 // --- height mode ---

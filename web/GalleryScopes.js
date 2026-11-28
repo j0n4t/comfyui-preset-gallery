@@ -37,6 +37,28 @@ function asIdList(value) {
 }
 
 /**
+ * @param {unknown} value
+ * @returns {BasketTabDice}
+ */
+function asDiceOptions(value) {
+  const source =
+    value && typeof value === "object" && !Array.isArray(value)
+      ? /** @type {Record<string, unknown>} */ (value)
+      : {};
+  const min = Number(source.min);
+  const max = Number(source.max);
+  const safeMin = Number.isFinite(min) && min > 0 ? Math.round(min) : 10;
+  const requestedMax = Number.isFinite(max) && max > 0 ? Math.round(max) : 20;
+  return {
+    behavior: source.behavior === "overwrite" ? "overwrite" : "variants",
+    onGeneration: source.onGeneration === true,
+    onSeedChange: source.onSeedChange === true,
+    min: safeMin,
+    max: Math.max(safeMin, requestedMax),
+  };
+}
+
+/**
  * One entry per setting: its scope, its default and what a stored value must
  * look like to be used. Changing `scope` here moves the value without touching
  * the component that reads it.
@@ -75,6 +97,11 @@ const SCOPE_FIELDS = {
     scope: "tab",
     fallback: () => [],
     validate: asIdList,
+  },
+  dice: {
+    scope: "tab",
+    fallback: () => asDiceOptions(null),
+    validate: asDiceOptions,
   },
 };
 

@@ -47,7 +47,7 @@ type FakeView = {
     rolls?: Record<string, string>;
   }) => void;
   applyLibraries: (ids: string[]) => void;
-  reloadTabLibraries: () => void;
+  reloadTabSettings: () => void;
   selectionKey: (key: string) => string;
   refreshLibraries: () => Promise<void>;
   settleEmptiedLibrary: (libraryId: string | null) => Promise<void>;
@@ -70,7 +70,7 @@ function fakeView(): FakeView & { calls: unknown[][] } {
     updateWidgetValue: record("updateWidgetValue"),
     restoreTabSelection: record("restoreTabSelection"),
     applyLibraries: record("applyLibraries"),
-    reloadTabLibraries: record("reloadTabLibraries"),
+    reloadTabSettings: record("reloadTabSettings"),
     selectionKey: (key: string) => {
       calls.push(["selectionKey", key]);
       return key;

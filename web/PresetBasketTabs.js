@@ -106,20 +106,6 @@ export default class PresetBasketTabs {
     tab.rolls = this.context.rollManager?.rolls
       ? JSON.parse(JSON.stringify(this.context.rollManager.rolls))
       : {};
-    // The rolling options are per tab only while the user asked for them to
-    // be; otherwise the global settings stay the single source. A tab left
-    // without them falls back to those settings when it is restored.
-    const settings = this.context.settings;
-    if (settings?.rememberDicePerTab) {
-      tab.dice = {
-        behavior:
-          settings.diceBehavior === "overwrite" ? "overwrite" : "variants",
-        onGeneration: settings.rollOnGeneration === true,
-        onSeedChange: settings.rollOnSeedChange === true,
-        min: settings.rollMin,
-        max: settings.rollMax,
-      };
-    }
   }
 
   /**
@@ -170,7 +156,7 @@ export default class PresetBasketTabs {
     this.activeTabId = tabId;
     this.context.scopes.setActiveTabId(tabId);
     this.restore(tab);
-    this.context.reloadTabLibraries();
+    this.context.reloadTabSettings();
     this.persist();
     return true;
   }

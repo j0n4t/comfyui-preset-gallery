@@ -164,9 +164,8 @@ type CacheDerived = {
 type GalleryDiceBehavior = "variants" | "overwrite";
 
 /**
- * The rolling options a Basket tab remembers while "remember rolling options
- * per Basket tab" is on. A tab without one - imported, or saved before the
- * option existed - falls back to the global settings.
+ * The rolling options owned by a Basket tab. A tab without a saved value uses
+ * the defaults.
  */
 type BasketTabDice = {
   behavior: GalleryDiceBehavior;
@@ -265,7 +264,7 @@ type GalleryContext = {
     dice?: BasketTabDice;
   }) => void;
   applyLibraries: (ids: string[]) => void;
-  reloadTabLibraries: () => void;
+  reloadTabSettings: () => void;
   selectionKey: (key: string) => string;
   refreshLibraries: () => Promise<void>;
   settleEmptiedLibrary: (libraryId: string | null) => Promise<void>;

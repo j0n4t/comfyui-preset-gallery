@@ -435,21 +435,19 @@ MUTATIONS = [
      "    if (this.activeTabId === tabId) this.context.updateWidgetValue(tab.basket);",
      "    if (false) this.context.updateWidgetValue(tab.basket);",
      "tests/unit/preset_basket_tabs.test.ts"),
-    # A tab is a snapshot of the selection AND the rolling options in force
-    # while the per-tab option is on. Dropping the capture leaves every tab
-    # falling back to the global settings, so switching tabs never restores.
-    ("web/PresetBasketTabs.js",
-     "    const settings = this.context.settings;\n"
-     "    if (settings?.rememberDicePerTab) {",
-     "    const settings = this.context.settings;\n"
-     "    if (false) {",
-     "tests/unit/preset_basket_tabs.test.ts"),
-    # The restored behavior has to be the tab's, not the default: a tab saved
-    # as overwrite comes back as variants, which is the wrong roll on press.
+    # Rolling options live on the tab's scoped value, not in a global opt-in.
+    ("web/GalleryScopes.js",
+     "  dice: {\n    scope: \"tab\",",
+     "  dice: {\n    scope: \"node\",",
+     "tests/unit/gallery_scopes.test.ts"),
     ("web/PresetGallerySettings.js",
-     '    this.diceBehavior =\n      dice.behavior === "overwrite" ? "overwrite" : "variants";',
-     '    this.diceBehavior = "variants";',
+     "    return this.context.scopes.get(\"dice\");",
+     "    return { behavior: \"variants\", onGeneration: false, onSeedChange: false, min: 10, max: 20 };",
      "tests/unit/preset_gallery_settings.test.ts"),
+    ("web/PresetBasketTabs.js",
+     "    this.context.reloadTabSettings();",
+     "    // the dice button keeps the old tab mode",
+     "tests/unit/preset_basket_tabs.test.ts"),
     # A range selection includes both ends.
     ("web/BasketSelectionController.js",
      "    for (\n"
@@ -1084,7 +1082,7 @@ MUTATIONS = [
      "    // the toggle is not saved",
      "tests/unit/preset_gallery_settings.test.ts"),
     ("web/PresetBasketTabs.js",
-     "    this.context.reloadTabLibraries();",
+     "    this.context.reloadTabSettings();",
      "    // the new tab keeps the old grid",
      "tests/unit/preset_basket_tabs.test.ts"),
 ]
