@@ -65,6 +65,9 @@ The Basket accepts saved preset keys, prompt text, and prompt syntax:
   text expand as well.
 - `{folder}` chooses a random preset in that folder. `{folder:preset}` chooses
   a specific preset, and `{folder:none}` omits that choice.
+- `{library#folder}` and `{library#folder:preset}` limit the roll or pick to
+  one library's presets. A qualifier on the value, `{folder:library#preset}`,
+  still selects that one entry directly.
 - `(text:1.2)` applies a prompt weight. Chip actions can change the weight.
 - Other text, including tags such as `<lora:name:0.8>`, passes through as prompt
   text.

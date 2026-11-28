@@ -1075,3 +1075,107 @@ test("parseBasketChip tooltipTitle shows the raw chip for a virtual null", () =>
   // The chip evaluates to nothing, so the tooltip must not be blank.
   assert.equal(parsed.tooltipTitle, "{hair:none}");
 });
+
+// --- library qualifiers on variant groups ---
+
+/** socks won both keys; main's copies are filed under `main#`. */
+function variantMergedCache(): PresetCache {
+  const cache: PresetCache = {
+    "wear/sock/ankle": { preset: "socks ankle" },
+    "main#wear/sock/ankle": { preset: "main ankle" },
+    "wear/sock/knee": { preset: "socks knee" },
+  };
+  for (const key of ["wear/sock/ankle", "wear/sock/knee"]) {
+    Object.defineProperty(cache, `socks#${key}`, {
+      value: cache[key],
+      enumerable: false,
+      configurable: true,
+    });
+  }
+  return cache;
+}
+
+test("a qualified group lists only the entries owned by that library", () => {
+  const cache = variantMergedCache();
+  assert.deepEqual(PresetLogic.getGroupMatches("socks#wear", cache).sort(), [
+    "wear/sock/ankle",
+    "wear/sock/knee",
+  ]);
+  assert.deepEqual(PresetLogic.getGroupMatches("main#wear", cache), [
+    "main#wear/sock/ankle",
+  ]);
+});
+
+test("an unqualified group still rolls over both libraries", () => {
+  assert.deepEqual(
+    PresetLogic.getGroupMatches("wear", variantMergedCache()).sort(),
+    ["main#wear/sock/ankle", "wear/sock/ankle", "wear/sock/knee"],
+  );
+});
+
+test("the library qualifier is case-insensitive", () => {
+  assert.deepEqual(
+    PresetLogic.getGroupMatches("SOCKS#WEAR", variantMergedCache()).sort(),
+    ["wear/sock/ankle", "wear/sock/knee"],
+  );
+});
+
+test("a group naming an unknown library matches nothing", () => {
+  assert.deepEqual(
+    PresetLogic.getGroupMatches("nope#wear", variantMergedCache()),
+    [],
+  );
+  assert.equal(
+    PresetLogic.expandRecursively("{nope#wear}", variantMergedCache()),
+    "{nope#wear}",
+  );
+});
+
+test("resolveVariantKey scopes an unqualified value to the group's library", () => {
+  const cache = variantMergedCache();
+  assert.equal(
+    PresetLogic.resolveVariantKey("socks#wear", "ankle", cache),
+    "wear/sock/ankle",
+  );
+  assert.equal(
+    PresetLogic.resolveVariantKey("main#wear", "ANKLE", cache),
+    "main#wear/sock/ankle",
+  );
+  assert.equal(PresetLogic.resolveVariantKey("socks#wear", "knee", cache), "wear/sock/knee");
+  assert.equal(PresetLogic.resolveVariantKey("nope#wear", "ankle", cache), null);
+});
+
+test("an explicit qualifier on the value still names its own library", () => {
+  assert.equal(
+    PresetLogic.resolveVariantKey(
+      "socks#wear",
+      "main#wear/sock/ankle",
+      variantMergedCache(),
+    ),
+    "main#wear/sock/ankle",
+  );
+});
+
+test("expandRecursively resolves a qualified variant inside that library", () => {
+  const cache = variantMergedCache();
+  assert.equal(
+    PresetLogic.expandRecursively("{socks#wear:ankle}", cache),
+    "socks ankle",
+  );
+  assert.equal(
+    PresetLogic.expandRecursively("{main#wear:ankle}", cache),
+    "main ankle",
+  );
+});
+
+test("a qualified roll only draws from that library", () => {
+  const cache = variantMergedCache();
+  const random = Math.random;
+  try {
+    Math.random = () => 0.999;
+    assert.equal(PresetLogic.expandRecursively("{main#wear}", cache), "main ankle");
+    assert.equal(PresetLogic.expandRecursively("{socks#wear}", cache), "socks knee");
+  } finally {
+    Math.random = random;
+  }
+});

@@ -10,6 +10,7 @@ import {
 } from "./PresetDisplay.js";
 
 const VAR_REGEX = /\{([^{}:]+)(?::((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*))?\}/g;
+const DEFAULT_LIBRARY_ID = "main";
 
 /**
  * The strings parseTokens matches against, longest first so the greedy scan
@@ -162,6 +163,57 @@ function buildGroupIndex(cache) {
     }
   }
   return index;
+}
+
+/**
+ * Maps every cache key to the library that owns its entry. A winner's own copy
+ * is reachable under a hidden `lib#key` alias; a plain key without one belongs
+ * to the default library, as it does in a hand-built cache.
+ * @param {PresetCache} cache
+ * @returns {Map<string, string>}
+ */
+function buildOwnerIndex(cache) {
+  /** @type {Map<string, string>} */
+  const owners = new Map();
+  for (const key of Object.getOwnPropertyNames(cache)) {
+    const split = PresetLogic.splitQualifiedKey(key);
+    if (!split.libraryId) continue;
+    const desc = Object.getOwnPropertyDescriptor(cache, key);
+    if (desc && !desc.enumerable) owners.set(split.key, split.libraryId);
+  }
+  for (const key of Object.getOwnPropertyNames(cache)) {
+    const split = PresetLogic.splitQualifiedKey(key);
+    owners.set(
+      key,
+      split.libraryId ?? owners.get(split.key) ?? DEFAULT_LIBRARY_ID,
+    );
+  }
+  return owners;
+}
+
+/**
+ * Per-library variant lookups, so `{lib#folder:value}` resolves a value the way
+ * that library names it instead of falling through to a plain winner.
+ * @param {PresetCache} cache
+ * @param {Map<string, string>} owners
+ * @returns {Map<string, Map<string, string>>}
+ */
+function buildLibraryVariantIndex(cache, owners) {
+  /** @type {Map<string, Map<string, string>>} */
+  const byLibrary = new Map();
+  for (const key of Object.getOwnPropertyNames(cache)) {
+    const libraryId = owners.get(key) ?? DEFAULT_LIBRARY_ID;
+    let index = byLibrary.get(libraryId);
+    if (!index) {
+      index = new Map();
+      byLibrary.set(libraryId, index);
+    }
+    const lowerKey = key.toLowerCase();
+    if (!index.has(lowerKey)) index.set(lowerKey, key);
+    const name = getPresetName(key).toLowerCase();
+    if (name && !index.has(name)) index.set(name, key);
+  }
+  return byLibrary;
 }
 
 /**
@@ -429,8 +481,9 @@ const PresetLogic = {
   },
 
   /**
-   * Finds cache keys matching a specific preset folder group name.
-   * @param {string} groupName - Target folder/group name.
+   * Finds cache keys matching a preset folder group name. A `lib#` qualifier
+   * limits the matches to entries owned by that library.
+   * @param {string} groupName - Target folder/group name, optionally qualified.
    * @param {PresetCache} [cache={}] - Cache lookup map.
    * @returns {string[]} Matching keys, in cache order.
    */
@@ -439,8 +492,20 @@ const PresetLogic = {
     const derived = derivedFor(cache);
     if (!derived.groupIndex) derived.groupIndex = buildGroupIndex(cache);
 
+    const split = PresetLogic.splitQualifiedKey(groupName);
     // A copy: callers sort it in place, and the index must survive that.
-    return (derived.groupIndex.get(groupName.toLowerCase()) || []).slice();
+    const matches = (
+      derived.groupIndex.get(split.key.toLowerCase()) || []
+    ).slice();
+    if (!split.libraryId) return matches;
+
+    if (!derived.ownerIndex) derived.ownerIndex = buildOwnerIndex(cache);
+    const libraryId = split.libraryId.toLowerCase();
+    return matches.filter(
+      (key) =>
+        (derived.ownerIndex?.get(key) ?? DEFAULT_LIBRARY_ID).toLowerCase() ===
+        libraryId,
+    );
   },
 
   /**
@@ -459,19 +524,36 @@ const PresetLogic = {
    *
    * `groupName` is kept for its call sites but does not affect the result - see
    * `buildVariantKeyIndex` for why the group clause in the replaced scan could
-   * never decide anything.
+   * never decide anything. A `lib#` qualifier on the group is different: it
+   * scopes an unqualified value to that library's own entries.
    *
-   * @param {string} groupName - Group context.
+   * @param {string} groupName - Group context, optionally `lib#`-qualified.
    * @param {string} val - Variant value to match.
    * @param {PresetCache} [cache={}] - Cache lookup map.
    * @returns {string|null} Resolved key or null.
    */
   resolveVariantKey: (groupName, val, cache = {}) => {
     if (!val) return null;
-    if (cache[val]) return val;
+    const groupSplit = PresetLogic.splitQualifiedKey(groupName || "");
+    const valSplit = PresetLogic.splitQualifiedKey(val);
 
-    const split = PresetLogic.splitQualifiedKey(val);
-    if (split.libraryId && cache[split.key]) return val;
+    if (groupSplit.libraryId && !valSplit.libraryId) {
+      const derived = derivedFor(cache);
+      if (!derived.ownerIndex) derived.ownerIndex = buildOwnerIndex(cache);
+      if (!derived.libraryVariantIndex) {
+        derived.libraryVariantIndex = buildLibraryVariantIndex(
+          cache,
+          derived.ownerIndex,
+        );
+      }
+      const index = derived.libraryVariantIndex.get(
+        groupSplit.libraryId.toLowerCase(),
+      );
+      return index?.get(val.toLowerCase()) ?? null;
+    }
+
+    if (cache[val]) return val;
+    if (valSplit.libraryId && cache[valSplit.key]) return val;
 
     const derived = derivedFor(cache);
     if (!derived.variantKeyIndex) {
@@ -479,8 +561,8 @@ const PresetLogic = {
     }
     const hit =
       derived.variantKeyIndex.get(val.toLowerCase()) ??
-      (split.libraryId
-        ? derived.variantKeyIndex.get(split.key.toLowerCase())
+      (valSplit.libraryId
+        ? derived.variantKeyIndex.get(valSplit.key.toLowerCase())
         : null);
     return hit ?? null;
   },

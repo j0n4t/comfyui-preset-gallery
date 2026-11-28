@@ -53,7 +53,7 @@ function makeBasketDelegate(basketEl: HTMLElement) {
   return { delegate: delegate as unknown as PresetBasket, calls };
 }
 
-function makeContext(selection: string[]) {
+function makeContext(selection: string[], cache: PresetCache = CACHE) {
   let widgetValue = selection.join(", ");
   const pinned = new Set<string>();
   const calls = {
@@ -70,7 +70,7 @@ function makeContext(selection: string[]) {
   const basketPool = document.createElement("div");
 
   const context = {
-    cache: CACHE,
+    cache,
     pinnedChips: pinned,
     dom: { basketPool },
     getSelectedArray: () =>
@@ -102,7 +102,7 @@ function makeContext(selection: string[]) {
         },
       },
     },
-    rollManager: { rolls: {} },
+    rollManager: { rolls: {}, counts: {} },
     transferPin: (oldVal: string, newVal: string) => {
       if (pinned.has(oldVal)) {
         pinned.delete(oldVal);
@@ -144,12 +144,12 @@ function makeChip(
   return chip;
 }
 
-function makeManager(selection: string[]) {
+function makeManager(selection: string[], cache: PresetCache = CACHE) {
   const basketEl = document.createElement("div");
   basketEl.className = "j0n4t-pg-basket";
   document.body.appendChild(basketEl);
   const { delegate, calls } = makeBasketDelegate(basketEl);
-  const env = makeContext(selection);
+  const env = makeContext(selection, cache);
   const manager = new ChipMenuManager(env.context, delegate);
   return { manager, basketEl, basketCalls: calls, env };
 }
@@ -778,5 +778,39 @@ test("a rolled {wear} chip shows the root variant plus the prepend/append childr
   assert.ok(
     varInputs.some((i) => i.dataset.group === "size"),
     "should have a size input",
+  );
+});
+
+
+test("a qualified variant group only offers that library's presets", () => {
+  const cache: PresetCache = {
+    "Faces/Portrait": { preset: "portrait" },
+    "main#Faces/Portrait": { preset: "main portrait" },
+  };
+  Object.defineProperty(cache, "socks#Faces/Portrait", {
+    value: cache["Faces/Portrait"],
+    enumerable: false,
+    configurable: true,
+  });
+  const { manager, basketEl } = makeManager(["{socks#Faces}"], cache);
+  const chip = makeChip(basketEl, {
+    id: "{socks#Faces}",
+    index: "0",
+    start: "0",
+    end: "1",
+  });
+  manager.show(chip);
+
+  const input = manager.popupEl?.querySelector<HTMLInputElement>(
+    ".j0n4t-pg-var-input",
+  );
+  assert.ok(input, "the qualified group gets a variant row");
+  const options = (
+    input as HTMLInputElement & { _options?: { key: string }[] }
+  )._options;
+  assert.deepEqual(
+    options?.map((option) => option.key),
+    ["", "none", "Faces/Portrait"],
+    "main's copy is not offered to a socks-qualified group",
   );
 });

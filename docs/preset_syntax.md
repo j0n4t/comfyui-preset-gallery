@@ -30,6 +30,8 @@ This document provides a comprehensive technical guide to the **Preset Syntax** 
 | `preset_key`                    | **Direct Preset Match**        | `styles/anime`                  | Matches an exact key in the preset cache and replaces it with the preset template.               |
 | `{group}`                       | **Random Group Variant Roll**  | `{hair_color}`                  | Randomly selects one preset key belonging to the `hair_color` folder group.                      |
 | `{group:value}`                 | **Explicit Variant Selection** | `{hair_color:blonde}`           | Selects a specific preset/variant within the `hair_color` group.                                 |
+| `{lib#group}`                   | **Library-Scoped Roll**        | `{socks#wear}`                  | Rolls only among `wear` presets owned by the `socks` library.                                     |
+| `{lib#group:value}`             | **Library-Scoped Selection**   | `{socks#wear:ankle}`            | Selects a `wear` variant from `socks` only.                                                        |
 | `{group:value{child:val}}`      | **Nested Variable Parameter**  | `{outfit:armor{material:gold}}` | Selects a variant and injects/overrides child variable placeholders inside the variant's preset. |
 | `{group:none}` / `{group:null}` | **Virtual Null (Omission)**    | `{hat:none}`                    | Explicitly evaluates to an empty string, omitting the element.                                   |
 | `(prompt:weight)`               | **Weighted Prompt Tag**        | `(masterpiece:1.2)`             | Standard attention weighting construct preserved during expansion.                               |
@@ -49,6 +51,7 @@ const VAR_REGEX = /\{([^{}:]+)(?::((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*))?\}/g;
 
 1. **Group Name Extraction:** The group name is extracted before the colon `:` (or the entire content if no colon exists). Group names are normalized: whitespace is trimmed, converted to lowercase, and internal spaces are replaced with underscores `_`.
 2. **Variant Expression:** The variant expression comes after the colon `:`. It supports up to two levels of nested braces (allowing child variable syntax).
+3. **Library qualifier:** a group may start with `lib#`, as in `{socks#wear}`. Folder matches and explicit values are then limited to entries owned by that library, including its plain winner keys. An unknown library matches nothing, so a roll stays literal. A qualifier on the value itself (`{wear:socks#wear/ankle}`) still names one entry directly.
 
 #### A. Unspecified Variant (Random Roll)
 

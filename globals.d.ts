@@ -151,6 +151,8 @@ type CacheDerived = {
   lookupMapLower?: Map<string, ChipLookupEntry>;
   candidatesByFirstChar?: Map<string, ChipCandidate[]>;
   groupIndex?: Map<string, string[]>;
+  ownerIndex?: Map<string, string>;
+  libraryVariantIndex?: Map<string, Map<string, string>>;
   presetMatchIndex?: Map<string, ChipLookupEntry>;
   presetMatchIndexLower?: Map<string, ChipLookupEntry>;
   variantKeyIndex?: Map<string, string>;

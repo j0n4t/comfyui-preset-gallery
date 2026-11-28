@@ -575,8 +575,36 @@ MUTATIONS = [
     # The index is shared between calls, so the result must be a copy - callers
     # sort it in place.
     ("web/PresetLogic.js",
-     "return (derived.groupIndex.get(groupName.toLowerCase()) || []).slice();",
-     "return derived.groupIndex.get(groupName.toLowerCase()) || [];",
+     "    const matches = (\n"
+     "      derived.groupIndex.get(split.key.toLowerCase()) || []\n"
+     "    ).slice();",
+     "    const matches = derived.groupIndex.get(split.key.toLowerCase()) || [];",
+     "tests/unit/preset_logic.test.ts"),
+    # A `lib#` group must filter its folder matches by owner; without it a
+    # qualified group rolls the whole merged cache.
+    ("web/PresetLogic.js",
+     "    return matches.filter(\n"
+     "      (key) =>\n"
+     "        (derived.ownerIndex?.get(key) ?? DEFAULT_LIBRARY_ID).toLowerCase() ===\n"
+     "        libraryId,\n"
+     "    );",
+     "    return matches;",
+     "tests/unit/preset_logic.test.ts"),
+    # The hidden `lib#key` alias is what tells us which library owns a plain
+    # winner key. Without that pass every plain key reads as the default.
+    ("web/PresetLogic.js",
+     "    const split = PresetLogic.splitQualifiedKey(key);\n"
+     "    if (!split.libraryId) continue;\n"
+     "    const desc = Object.getOwnPropertyDescriptor(cache, key);\n"
+     "    if (desc && !desc.enumerable) owners.set(split.key, split.libraryId);",
+     "    const split = PresetLogic.splitQualifiedKey(key);\n"
+     "    if (!split.libraryId) continue;",
+     "tests/unit/preset_logic.test.ts"),
+    # Explicit picks follow the group's library too; indexing every key under
+    # the default library makes `{socks#wear:ankle}` unresolvable.
+    ("web/PresetLogic.js",
+     "    const libraryId = owners.get(key) ?? DEFAULT_LIBRARY_ID;",
+     "    const libraryId = DEFAULT_LIBRARY_ID;",
      "tests/unit/preset_logic.test.ts"),
     # The match index must keep the FIRST claimant; last-wins silently changes
     # which preset a chip resolves to, and 510 strings in a real library are

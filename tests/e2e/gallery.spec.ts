@@ -517,6 +517,32 @@ test.describe("basket", () => {
     await expect.poll(() => serializedPrompt(page)).toBe("");
   });
 
+  test("a library-qualified variant only offers that library's presets", async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const gallery = (window as unknown as {
+        __gallery: { updateWidgetValue: (arr: string[]) => void };
+      }).__gallery;
+      gallery.updateWidgetValue(["{sample#Faces}"]);
+    });
+    await expect(chips(page)).toHaveCount(1);
+    await chips(page).first().click();
+
+    const variant = page.locator(".j0n4t-pg-var-input");
+    await variant.fill("Portrait");
+    const options = page.locator(".j0n4t-pg-filter-autocomplete-item");
+    const meta = page.locator(".j0n4t-pg-filter-autocomplete-meta");
+    await expect(meta.getByText("sample#Faces/Portrait", { exact: true })).toHaveCount(1);
+    await expect(meta.getByText("Faces/Macro", { exact: true })).toHaveCount(0);
+    await options.filter({ hasText: "sample#Faces/Portrait" }).click();
+
+    await expect
+      .poll(() => widgetValue(page))
+      .toBe("{sample#faces:sample#Faces/Portrait}");
+    await expect.poll(() => serializedPrompt(page)).toBe("extra portrait, rim light");
+  });
+
   test("dragging a chip changes Basket order and generated prompt order", async ({
     page,
   }) => {
