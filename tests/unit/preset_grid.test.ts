@@ -22,6 +22,14 @@ const CACHE: PresetCache = {
   "_/hidden/thing": { preset: "secret" },
 };
 
+test("group headers stick above the scrolling grid", () => {
+  assert.match(
+    PresetGrid.GROUP_HEADER_STYLES,
+    /\.j0n4t-pg-group-header\s*\{[^}]*position:\s*sticky[^}]*top:\s*0[^}]*z-index:\s*4[^}]*background:\s*#1f1f1f[^}]*\}/,
+    "a folder header stays visible while its presets scroll past",
+  );
+});
+
 function fakeStorage(
   initial: Record<string, string> = {},
 ): Map<string, string> {

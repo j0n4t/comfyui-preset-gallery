@@ -14,7 +14,7 @@ import {
 
 export default class PresetGrid {
   static GROUP_HEADER_STYLES = /*css*/ `
-    .j0n4t-pg-group-header { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; color: #bdbdbd; font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; user-select: none; cursor: pointer; padding: 4px 0; position: relative; }
+    .j0n4t-pg-group-header { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; color: #bdbdbd; font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; user-select: none; cursor: pointer; padding: 4px 2px; position: sticky; top: 0; z-index: 4; background: #1f1f1f; }
     .j0n4t-pg-group-header:focus .j0n4t-pg-group-line { background: #007acc; }
     .j0n4t-pg-group-header::before { content: "▼"; font-size: 8px; color: #888; transition: transform 0.15s ease; }
     .j0n4t-pg-group-header.collapsed::before { transform: rotate(-90deg); }

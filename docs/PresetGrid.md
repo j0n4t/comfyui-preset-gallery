@@ -69,6 +69,6 @@ The component implements extensive keyboard navigation (`keydown` event listener
 
 Styles are dynamically injected into the document head via `PresetDOM.injectStyles`:
 
-1. **`GROUP_HEADER_STYLES`**: Styling for group rows, collapse arrows (`▼` rotated `-90deg` when collapsed), color dots, color pickers, divider lines, edit icons, and folder visibility toggles (`hide-folders`).
+1. **`GROUP_HEADER_STYLES`**: Styling for group rows, collapse arrows (`▼` rotated `-90deg` when collapsed), color dots, color pickers, divider lines, edit icons, and folder visibility toggles (`hide-folders`). Group headers are `position: sticky; top: 0` with an opaque background, so a folder name stays visible while its presets scroll (explorer-style), and the next group's header replaces it at the top.
 2. **`ITEM_THUMB_STYLES`**: Styling for grid cards, hover states, selection outlines, editing states, dragging opacity, thumbnail boxes, badge overlays, and corner edit buttons.
 3. **`VIEW_LIST_OVERRIDES`**: Flexbox row adaptations for list view mode.
