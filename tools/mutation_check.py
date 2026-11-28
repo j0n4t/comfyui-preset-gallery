@@ -1085,6 +1085,28 @@ MUTATIONS = [
      "    this.context.reloadTabSettings();",
      "    // the new tab keeps the old grid",
      "tests/unit/preset_basket_tabs.test.ts"),
+    # The remaining display settings are global registry fields; consumers
+    # must read and write through the boundary.
+    ("web/GalleryScopes.js",
+     "  view: { scope: \"global\", fallback: () => \"big\", validate: asView },",
+     "  view: { scope: \"node\", fallback: () => \"big\", validate: asView },",
+     "tests/unit/gallery_scopes.test.ts"),
+    ("web/PresetGrid.js",
+     "    this.context.scopes.set(\"view\", viewName);",
+     "    // the view choice is not saved",
+     "tests/unit/preset_grid.test.ts"),
+    ("web/PresetGrid.js",
+     "    const isGrouped = this.context.scopes.get(\"grouped\");",
+     "    const isGrouped = true;",
+     "tests/unit/preset_grid.test.ts"),
+    ("web/PresetSession.js",
+     "    return this.scopes.get(\"collapsedFolders\");",
+     "    return [];",
+     "tests/unit/preset_session.test.ts"),
+    ("web/PresetGallerySettings.js",
+     "  get heightMode() {\n    return this.context.scopes.get(\"heightMode\");\n  }",
+     "  get heightMode() {\n    return \"fit\";\n  }",
+     "tests/unit/preset_gallery_settings.test.ts"),
 ]
 
 

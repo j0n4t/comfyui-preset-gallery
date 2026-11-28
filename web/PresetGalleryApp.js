@@ -749,7 +749,6 @@ export default class PresetGalleryApp {
           this.settings.rollOnGeneration = false;
           this.settings.rollOnSeedChange = false;
         }
-        this.settings.save();
         this.settings.updateDiceVisuals();
         return;
       }
@@ -829,14 +828,12 @@ export default class PresetGalleryApp {
       // value instead, so the mode's own rules stay in charge of the element.
       el.style.height = "";
       this.settings.heightFixed = height;
-      this.settings.save();
       this.settings.applyHeightMode();
       return;
     }
     if (!this.settings?.rememberPanelSizes) return;
     const key = el === this.dom.basketContainer ? "basket" : "editor";
     this.settings.panelSizes = { ...this.settings.panelSizes, [key]: height };
-    this.settings.save();
   }
 
   focusSearch() {

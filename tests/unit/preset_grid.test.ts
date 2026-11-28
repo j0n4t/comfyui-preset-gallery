@@ -399,6 +399,18 @@ test("the grouping checkbox hides the headers and persists the flag", () => {
   assert.equal(JSON.parse(localStorage.getItem("pg:v2:global:global")!).grouped, true);
 });
 
+test("a saved ungrouped preference is applied on compile", () => {
+  localStorage.setItem(
+    "pg:v2:global:global",
+    JSON.stringify({ grouped: false }),
+  );
+  const { dom, grid } = makeGrid();
+  grid.compile(CACHE);
+
+  assert.ok(dom.grid.classList.contains("hide-folders"));
+  assert.equal(dom.chkGroup.classList.contains("active"), false);
+});
+
 test("the show-hidden button persists its flag", () => {
   const { dom } = makeGrid();
 

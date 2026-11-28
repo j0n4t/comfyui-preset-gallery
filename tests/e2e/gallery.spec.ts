@@ -1378,7 +1378,7 @@ test.describe("display height", () => {
   };
   const savedSetting = (page: Page, key: string) =>
     page.evaluate(
-      (k) => JSON.parse(localStorage.getItem("pg_settings") ?? "{}")[k],
+      (k) => JSON.parse(localStorage.getItem("pg:v2:global:global") ?? "{}")[k],
       key,
     );
 

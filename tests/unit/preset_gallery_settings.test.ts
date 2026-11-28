@@ -28,6 +28,7 @@ function fakeStorage(
 }
 
 const SCOPED_KEY = "pg:v2:tab:pg_settings_test:tab_1";
+const GLOBAL_KEY = "pg:v2:global:global";
 
 function makeScopes(): GalleryScopes {
   const scopes = createGalleryScopes({ nodeId: "pg_settings_test" });
@@ -127,7 +128,7 @@ test("loads defaults when nothing is saved", () => {
 
 test("loads previously saved values", () => {
   fakeStorage({
-    pg_settings: JSON.stringify({ heightMode: "fixed", heightFixed: 420 }),
+    [GLOBAL_KEY]: JSON.stringify({ heightMode: "fixed", heightFixed: 420 }),
     [SCOPED_KEY]: JSON.stringify({
       dice: {
         behavior: "overwrite",
@@ -150,7 +151,7 @@ test("loads previously saved values", () => {
 
 test("falls back to the default height mode for an unrecognised one", () => {
   fakeStorage({
-    pg_settings: JSON.stringify({ heightMode: "stretchy", heightFixed: 420 }),
+    [GLOBAL_KEY]: JSON.stringify({ heightMode: "stretchy", heightFixed: 420 }),
   });
   const { settings } = makeSettings();
   assert.equal(settings.heightMode, "fit");
@@ -163,7 +164,7 @@ test("falls back to the default height mode for an unrecognised one", () => {
 
 test("falls back to the default fixed height when the stored one is unusable", () => {
   fakeStorage({
-    pg_settings: JSON.stringify({ heightMode: "fixed", heightFixed: 0 }),
+    [GLOBAL_KEY]: JSON.stringify({ heightMode: "fixed", heightFixed: 0 }),
   });
   const { settings } = makeSettings();
   assert.equal(settings.heightMode, "fixed");
@@ -171,7 +172,7 @@ test("falls back to the default fixed height when the stored one is unusable", (
 });
 
 test("falls back to defaults when the stored JSON is corrupt", () => {
-  fakeStorage({ pg_settings: "{not json" });
+  fakeStorage({ [GLOBAL_KEY]: "{not json" });
   const { settings } = makeSettings();
   assert.equal(settings.rollMin, 10);
   assert.equal(settings.rollMax, 20);
@@ -180,7 +181,7 @@ test("falls back to defaults when the stored JSON is corrupt", () => {
   assert.equal(settings.heightFixed, 640);
 });
 
-test("save writes all preferences", () => {
+test("setters write preferences to the global scope", () => {
   const map = fakeStorage();
   const { settings } = makeSettings();
   settings.rollMin = 4;
@@ -192,17 +193,13 @@ test("save writes all preferences", () => {
   settings.heightFixed = 300;
   settings.rememberPanelSizes = true;
   settings.panelSizes = { basket: 120, editor: 60 };
-  settings.save();
   assert.equal(
-    map.get("pg_settings"),
+    map.get(GLOBAL_KEY),
     JSON.stringify({
       heightMode: "fixed",
       heightFixed: 300,
       rememberPanelSizes: true,
       panelSizes: { basket: 120, editor: 60 },
-      qualifyChips: true,
-      showChipLibraryBadges: true,
-      showGridLibraryBadges: true,
     }),
   );
   assert.deepEqual(
@@ -416,12 +413,11 @@ test("openModal save persists the inputs and syncs the widget", async () => {
 
   assert.equal(await promise, true, "Save resolves the modal promise");
   assert.equal(
-    map.get("pg_settings"),
+    map.get(GLOBAL_KEY),
     JSON.stringify({
       heightMode: "fit",
       heightFixed: 640,
       rememberPanelSizes: false,
-      panelSizes: {},
       qualifyChips: true,
       showChipLibraryBadges: false,
       showGridLibraryBadges: false,
@@ -505,7 +501,7 @@ test("applyHeightMode is a no-op when the gallery element is absent", () => {
 
 test("a saved height mode is applied on construction", () => {
   fakeStorage({
-    pg_settings: JSON.stringify({ heightMode: "fixed", heightFixed: 420 }),
+    [GLOBAL_KEY]: JSON.stringify({ heightMode: "fixed", heightFixed: 420 }),
   });
   const dom = makeDom();
   makeSettings(dom);
@@ -515,7 +511,7 @@ test("a saved height mode is applied on construction", () => {
 
 test("the Display tab seeds the mode and hides the pixel field unless fixed", async () => {
   fakeStorage({
-    pg_settings: JSON.stringify({ heightMode: "fit", heightFixed: 420 }),
+    [GLOBAL_KEY]: JSON.stringify({ heightMode: "fit", heightFixed: 420 }),
   });
   const { settings } = makeSettings(makeDom());
   const promise = settings.openModal();
@@ -574,7 +570,7 @@ test("openModal save applies the chosen height mode to the gallery element", asy
   assert.equal(settings.heightFixed, 480);
   assert.equal(dom.wrap.dataset.heightMode, "fixed");
   assert.equal(dom.wrap.style.getPropertyValue("--pg-fixed-height"), "480px");
-  const saved = JSON.parse(map.get("pg_settings")!) as Record<string, unknown>;
+  const saved = JSON.parse(map.get(GLOBAL_KEY)!) as Record<string, unknown>;
   assert.equal(saved.heightMode, "fixed");
   assert.equal(saved.heightFixed, 480);
 });
@@ -604,7 +600,7 @@ test("openModal save rounds the fixed height and falls back on an emptied one", 
     "an emptied input falls back to the default",
   );
   assert.equal(
-    (JSON.parse(map.get("pg_settings")!) as Record<string, unknown>)
+    (JSON.parse(map.get(GLOBAL_KEY)!) as Record<string, unknown>)
       .heightFixed,
     640,
   );
@@ -730,7 +726,7 @@ test("applyLibraries hands the enabled set to the gallery and persists the choic
 });
 
 test("a saved single library id from before the multi-library change means all of them", () => {
-  fakeStorage({ pg_settings: JSON.stringify({ libraryId: "sample" }) });
+  fakeStorage({ [GLOBAL_KEY]: JSON.stringify({ libraryId: "sample" }) });
   const dom = makeDom();
   const settings = new PresetGallerySettings({
     syncUI: () => {},
@@ -875,7 +871,7 @@ test("syncLibraryList puts enabled libraries first and disables the bundled one"
 
 test("applyPanelSizes restores the stored sizes as inline heights", () => {
   fakeStorage({
-    pg_settings: JSON.stringify({
+    [GLOBAL_KEY]: JSON.stringify({
       rememberPanelSizes: true,
       panelSizes: { basket: 150, editor: 70 },
     }),
@@ -889,7 +885,7 @@ test("applyPanelSizes restores the stored sizes as inline heights", () => {
 
 test("applyPanelSizes leaves the panels alone while the option is off", () => {
   fakeStorage({
-    pg_settings: JSON.stringify({
+    [GLOBAL_KEY]: JSON.stringify({
       rememberPanelSizes: false,
       panelSizes: { basket: 150, editor: 70 },
     }),
@@ -916,7 +912,7 @@ test("applyPanelSizes leaves the panels alone while the option is off", () => {
 
 test("drops panel sizes that are not usable heights", () => {
   fakeStorage({
-    pg_settings: JSON.stringify({
+    [GLOBAL_KEY]: JSON.stringify({
       rememberPanelSizes: true,
       panelSizes: { basket: "tall", editor: -5 },
     }),
@@ -927,7 +923,7 @@ test("drops panel sizes that are not usable heights", () => {
 
 test("the Display tab remembers the panel-size flag", async () => {
   const map = fakeStorage({
-    pg_settings: JSON.stringify({
+    [GLOBAL_KEY]: JSON.stringify({
       rememberPanelSizes: true,
       panelSizes: { basket: 150 },
     }),
@@ -957,7 +953,7 @@ test("the Display tab remembers the panel-size flag", async () => {
     "",
     "the applied size is cleared",
   );
-  const saved = JSON.parse(map.get("pg_settings")!) as Record<string, unknown>;
+  const saved = JSON.parse(map.get(GLOBAL_KEY)!) as Record<string, unknown>;
   assert.equal(saved.rememberPanelSizes, false);
   assert.deepEqual(
     saved.panelSizes,

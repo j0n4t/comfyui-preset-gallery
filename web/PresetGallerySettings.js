@@ -2,12 +2,6 @@ import ModalUtils from "./ModalUtils.js";
 import PresetDOM from "./PresetDOM.js";
 import PresetGalleryAPI from "./PresetGalleryAPI.js";
 import ExportUtils from "./ExportUtils.js";
-import {
-  STORAGE_KEYS,
-  defaultStorage,
-  readJson,
-  writeJson,
-} from "./GalleryStorage.js";
 
 /**
  * Height modes offered in the Display tab, mirrored onto `data-height-mode` on
@@ -32,24 +26,6 @@ const DEFAULT_HEIGHT_FIXED = 640;
 function toHeightMode(value) {
   const mode = /** @type {GalleryHeightMode} */ (value);
   return HEIGHT_MODES.includes(mode) ? mode : DEFAULT_HEIGHT_MODE;
-}
-
-/**
- * A stored panel size map, keeping only usable positive numbers. Sizes come
- * back from localStorage as whatever was written, so anything else is dropped
- * rather than applied as an invalid inline height.
- * @param {unknown} value
- * @returns {GalleryPanelSizes}
- */
-function toPanelSizes(value) {
-  /** @type {GalleryPanelSizes} */
-  const sizes = {};
-  const source = /** @type {Record<string, unknown>} */ (value ?? {});
-  for (const key of /** @type {const} */ (["basket", "editor"])) {
-    const size = Number(source[key]);
-    if (Number.isFinite(size) && size > 0) sizes[key] = Math.round(size);
-  }
-  return sizes;
 }
 
 /**
@@ -116,7 +92,6 @@ export default class PresetGallerySettings {
     /** The modal the library list is rendered into, kept for re-rendering. */
     /** @type {HTMLDivElement | null} */
     this.modal = null;
-    this.load();
     this.applyHeightMode();
     this.applyPanelSizes();
     PresetDOM.injectStyles(
@@ -183,50 +158,67 @@ export default class PresetGallerySettings {
     this.patchDice({ behavior: value });
   }
 
-  /**
-   * The values a missing, unparseable or wrong-typed settings blob falls back
-   * to. Each field is listed once: the defaults used to be repeated in the
-   * catch block, so a new field meant editing two lists and the two drifting.
-   */
-  applyDefaults() {
-    this.heightMode = DEFAULT_HEIGHT_MODE;
-    this.heightFixed = DEFAULT_HEIGHT_FIXED;
-    this.rememberPanelSizes = false;
-    this.panelSizes = /** @type {GalleryPanelSizes} */ ({});
-    this.qualifyChips = true;
-    this.showChipLibraryBadges = true;
-    this.showGridLibraryBadges = true;
+  /** @returns {GalleryHeightMode} */
+  get heightMode() {
+    return this.context.scopes.get("heightMode");
+  }
+  /** @param {GalleryHeightMode} value */
+  set heightMode(value) {
+    this.context.scopes.set("heightMode", value);
   }
 
-  load() {
-    // The boundary parses the value and swallows a corrupt one. A valid JSON
-    // that is not an object - `null`, a bare string - still has to fall back,
-    // because every field below reads a property off it.
-    const saved = readJson(STORAGE_KEYS.settings, {}, defaultStorage());
-    if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
-      this.applyDefaults();
-      return;
-    }
-    this.heightMode = toHeightMode(saved.heightMode);
-    this.heightFixed = toFixedHeight(saved.heightFixed);
-    this.rememberPanelSizes = saved.rememberPanelSizes === true;
-    this.panelSizes = toPanelSizes(saved.panelSizes);
-    this.qualifyChips = saved.qualifyChips !== false;
-    this.showChipLibraryBadges = saved.showChipLibraryBadges !== false;
-    this.showGridLibraryBadges = saved.showGridLibraryBadges !== false;
+  /** @returns {number} */
+  get heightFixed() {
+    return this.context.scopes.get("heightFixed");
+  }
+  /** @param {number} value */
+  set heightFixed(value) {
+    this.context.scopes.set("heightFixed", value);
   }
 
-  save() {
-    const data = {
-      heightMode: this.heightMode,
-      heightFixed: this.heightFixed,
-      rememberPanelSizes: this.rememberPanelSizes,
-      panelSizes: this.panelSizes,
-      qualifyChips: this.qualifyChips,
-      showChipLibraryBadges: this.showChipLibraryBadges,
-      showGridLibraryBadges: this.showGridLibraryBadges,
-    };
-    writeJson(STORAGE_KEYS.settings, data, defaultStorage());
+  /** @returns {boolean} */
+  get rememberPanelSizes() {
+    return this.context.scopes.get("rememberPanelSizes");
+  }
+  /** @param {boolean} value */
+  set rememberPanelSizes(value) {
+    this.context.scopes.set("rememberPanelSizes", value);
+  }
+
+  /** @returns {GalleryPanelSizes} */
+  get panelSizes() {
+    return this.context.scopes.get("panelSizes");
+  }
+  /** @param {GalleryPanelSizes} value */
+  set panelSizes(value) {
+    this.context.scopes.set("panelSizes", value);
+  }
+
+  /** @returns {boolean} */
+  get qualifyChips() {
+    return this.context.scopes.get("qualifyChips");
+  }
+  /** @param {boolean} value */
+  set qualifyChips(value) {
+    this.context.scopes.set("qualifyChips", value);
+  }
+
+  /** @returns {boolean} */
+  get showChipLibraryBadges() {
+    return this.context.scopes.get("showChipLibraryBadges");
+  }
+  /** @param {boolean} value */
+  set showChipLibraryBadges(value) {
+    this.context.scopes.set("showChipLibraryBadges", value);
+  }
+
+  /** @returns {boolean} */
+  get showGridLibraryBadges() {
+    return this.context.scopes.get("showGridLibraryBadges");
+  }
+  /** @param {boolean} value */
+  set showGridLibraryBadges(value) {
+    this.context.scopes.set("showGridLibraryBadges", value);
   }
 
   /**
@@ -666,7 +658,6 @@ export default class PresetGallerySettings {
             this.showGridLibraryBadges =
               showGridLibraryBadgesCheck?.checked !== false;
 
-            this.save();
             this.applyHeightMode();
             this.applyPanelSizes();
             this.updateDiceVisuals(); // Instantly update the color indicator

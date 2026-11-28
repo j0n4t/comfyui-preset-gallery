@@ -62,6 +62,27 @@ test("legacy and malformed values are ignored", () => {
   assert.deepEqual(scopes.get("pins"), ["a"], "non-string ids are dropped");
 });
 
+test("the remaining display fields are global-scoped", () => {
+  for (const name of [
+    "view",
+    "grouped",
+    "showHidden",
+    "panelCollapsed",
+    "galleryHidden",
+    "collapsedFolders",
+    "excludedRollFolders",
+    "heightMode",
+    "heightFixed",
+    "rememberPanelSizes",
+    "panelSizes",
+    "qualifyChips",
+    "showChipLibraryBadges",
+    "showGridLibraryBadges",
+  ]) {
+    assert.equal(SCOPE_FIELDS[name].scope, "global", name);
+  }
+});
+
 test("the library and dice fields are tab-scoped", () => {
   assert.equal(SCOPE_FIELDS.disabledLibraries.scope, "tab");
   assert.equal(SCOPE_FIELDS.libraryOrder.scope, "tab");
