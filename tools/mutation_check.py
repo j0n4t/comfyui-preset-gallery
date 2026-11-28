@@ -975,6 +975,32 @@ MUTATIONS = [
      ".j0n4t-pg-modal-tree-list { height: 55vh; max-height: 560px; }",
      ".j0n4t-pg-modal-tree-list { max-height: 560px; }",
      "tests/unit/modal_utils.test.ts"),
+    # Node-scoped settings must be keyed by the node id: falling back to a
+    # shared owner puts every open gallery back on one basket.
+    ("web/GalleryScopes.js",
+     '    if (scope === "node") return nodeId;',
+     '    if (scope === "node") return "global";',
+     "tests/unit/gallery_scopes.test.ts"),
+    ("web/GalleryScopes.js",
+     "    return STORAGE_KEYS.scoped(field(name).scope, ownerId(name));",
+     '    return STORAGE_KEYS.scoped(field(name).scope, "global");',
+     "tests/unit/gallery_scopes.test.ts"),
+    # One blob per owner: writing a field must keep its siblings, or setting
+    # the tab list silently clears raw mode and pins.
+    ("web/GalleryScopes.js",
+     "    writeJson(blobKey, { ...blob, [name]: value }, storage);",
+     "    writeJson(blobKey, { [name]: value }, storage);",
+     "tests/unit/gallery_scopes.test.ts"),
+    # The owner blob holds several fields; reading the blob instead of the
+    # named field makes every validator reject the value.
+    ("web/GalleryScopes.js",
+     "    const saved = blob && typeof blob === \"object\" && !Array.isArray(blob)\n      ? blob[name]\n      : undefined;",
+     "    const saved = blob;",
+     "tests/unit/gallery_scopes.test.ts"),
+    ("web/GalleryScopes.js",
+     '    ? value.filter((item) => typeof item === "string")',
+     "    ? value",
+     "tests/unit/gallery_scopes.test.ts"),
 ]
 
 

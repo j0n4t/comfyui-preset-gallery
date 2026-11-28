@@ -16,7 +16,8 @@
  * The key names are historical and deliberately NOT unified: `comfy_preset_gallery_*`
  * is the original set, `pg_*` the shorter one the settings panel added, and
  * `j0n4t-pg-pins-<nodeId>` is per node. Renaming any of them loses the user's
- * saved state, so they are constants here rather than a tidy prefix.
+ * saved state, so they are constants here rather than a tidy prefix. New
+ * scoped values use a separate `pg:v2:` namespace and ignore the old keys.
  *
  * Every primitive takes the storage as its LAST argument, defaulting to the
  * ambient one: `readBool(KEY, true)` reads the browser's storage, and a test
@@ -41,6 +42,8 @@ const STORAGE_KEYS = {
   excludedRollFolders: "pg_excluded_roll_folders",
   pins: (/** @type {string | number | undefined} */ nodeId) =>
     `j0n4t-pg-pins-${nodeId || "global"}`,
+  scoped: (/** @type {string} */ scope, /** @type {string} */ ownerId) =>
+    `pg:v2:${scope}:${ownerId}`,
 };
 
 /**

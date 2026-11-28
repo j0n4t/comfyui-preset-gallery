@@ -9,6 +9,7 @@ import PresetDOM from "./PresetDOM.js";
 import PresetGallerySettings from "./PresetGallerySettings.js";
 import PresetSession from "./PresetSession.js";
 import createGalleryContext from "./PresetGalleryContext.js";
+import { createGalleryScopes, ensureNodeId } from "./GalleryScopes.js";
 import {
   STORAGE_KEYS,
   defaultStorage,
@@ -126,10 +127,14 @@ export default class PresetGalleryApp {
   /**
    * @param {any} node
    * @param {any} widget
+   * @param {{ nodeId?: string }} [options]
    */
-  constructor(node, widget) {
+  constructor(node, widget, options = {}) {
     this.node = node;
     this.widget = widget;
+    // The id lives on the node so two open workflows cannot share a basket.
+    this.nodeId = options.nodeId || ensureNodeId(node);
+    this.scopes = createGalleryScopes({ nodeId: this.nodeId });
     this.session = new PresetSession({ nodeId: node?.id || "global" });
     // True while an automatic roll is waiting on its delay. See
     // scheduleAutomaticRoll: one queue press schedules one roll, however many
@@ -143,6 +148,7 @@ export default class PresetGalleryApp {
       dom: this.dom,
       widget,
       view: this,
+      scopes: this.scopes,
     });
     PresetGalleryApp.instancesByNode.set(this.node, this);
     PresetGalleryApp.instancesByWrap.set(this.dom.wrap, this);

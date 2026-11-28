@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import PresetSession from "../../web/PresetSession.js";
 import createGalleryContext from "../../web/PresetGalleryContext.js";
+import { createGalleryScopes } from "../../web/GalleryScopes.js";
 import ChipMenuManager from "../../web/ChipMenuManager.js";
 import type PresetBasket from "../../web/PresetBasket.js";
 
@@ -93,6 +94,7 @@ function makeContext({
   // declares; the stub carries them so a caller that reads either is checked.
   const widget = { value: widgetValue, hidden: false };
   const view = fakeView();
+  const scopes = createGalleryScopes({ nodeId: "pg_test", storage });
   // `dom` is the full built structure; a component reads the keys it owns.
   // A test never builds the whole structure; the cast is deliberate and
   // confined to this stub. The factory keeps the full type, so a caller
@@ -100,7 +102,7 @@ function makeContext({
   const dom = {} as unknown as ReturnType<
     import("../../web/PresetGalleryApp.js").default["buildDOMStructure"]
   >;
-  const context = createGalleryContext({ session, dom, widget, view });
+  const context = createGalleryContext({ session, scopes, dom, widget, view });
   return { session, widget, view, context };
 }
 
@@ -131,6 +133,11 @@ test("assigning context.pinnedChips updates the session, not just the context", 
 test("context.rollManager is the session's roll manager", () => {
   const { session, context } = makeContext();
   assert.equal(context.rollManager, session.rollManager);
+});
+
+test("context.scopes is the boundary passed in", () => {
+  const { context } = makeContext();
+  assert.equal(context.scopes.nodeId, "pg_test");
 });
 
 // --- session-backed methods ---

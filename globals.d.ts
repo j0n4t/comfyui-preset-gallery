@@ -201,6 +201,18 @@ type GalleryPanelSizes = {
 };
 
 /**
+ * The scoped-settings boundary. Every setting declares its scope in
+ * GalleryScopes; components ask here instead of choosing a storage key.
+ */
+type GalleryScopes = {
+  nodeId: string;
+  get: (name: string) => any;
+  set: (name: string, value: any) => void;
+  key: (name: string) => string;
+  ownerId: (name: string) => string;
+};
+
+/**
  * The shared context object handed to every gallery sub-component
  * (PresetBasket, PresetEditor, PresetGrid, PresetGallerySettings and the
  * managers they own). Built by `createGalleryContext`, not by the app itself,
@@ -211,6 +223,7 @@ type GalleryPanelSizes = {
  */
 type GalleryContext = {
   session: import("./web/PresetSession.js").default;
+  scopes: GalleryScopes;
   dom: ReturnType<
     import("./web/PresetGalleryApp.js").default["buildDOMStructure"]
   >;

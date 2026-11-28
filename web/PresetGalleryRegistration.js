@@ -13,6 +13,7 @@ import PresetGalleryApp, {
   MIN_NODE_WIDTH,
   MIN_NODE_HEIGHT,
 } from "./PresetGalleryApp.js";
+import { ensureNodeId } from "./GalleryScopes.js";
 
 /**
  * Focuses the search box of the most relevant gallery instance: the one that
@@ -84,7 +85,8 @@ app.registerExtension({
       widget.hidden = true;
       evaluatedWidget.hidden = true;
 
-      const galleryView = new PresetGalleryApp(this, widget);
+      const nodeId = ensureNodeId(this);
+      const galleryView = new PresetGalleryApp(this, widget, { nodeId });
       const baseCallback = widget.callback;
 
       // Both host paths compose through `session.composePrompt`, so the value

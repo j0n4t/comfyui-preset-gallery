@@ -19,6 +19,7 @@
 /**
  * @param {{
  *   session: import("./PresetSession.js").default,
+ *   scopes: GalleryScopes,
  *   dom: ReturnType<import("./PresetGalleryApp.js").default["buildDOMStructure"]>,
  *   widget: { value: string, hidden: boolean, callback?: (value: string) => void },
  *   view: {
@@ -37,9 +38,16 @@
  * }} options
  * @returns {GalleryContext}
  */
-export default function createGalleryContext({ session, dom, widget, view }) {
+export default function createGalleryContext({
+  session,
+  dom,
+  widget,
+  view,
+  scopes,
+}) {
   const ctx = {
     session,
+    scopes,
     dom,
     widget,
     // Attached by PresetGalleryApp right after construction: the siblings
