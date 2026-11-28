@@ -1170,7 +1170,7 @@ const ExportUtils = {
       `;
 
       const itemsBox = document.createElement("div");
-      itemsBox.className = "j0n4t-pg-tree-group-items";
+      itemsBox.className = "j0n4t-pg-tree-group-items j0n4t-pg-picker-items";
 
       pr.element = groupEl;
       pr.nameEl = header.querySelector(".j0n4t-pg-bundle-name");
@@ -1718,9 +1718,9 @@ const ExportUtils = {
           <span><strong>Import Custom Group Colors (__color__)</strong></span>
         </label>
       </div>
-      <div class="j0n4t-pg-modal-field">
+      <div class="j0n4t-pg-modal-field j0n4t-pg-modal-tree-field">
         <label>Preview the Libraries to Import</label>
-        <div id="j0n4t-pg-tree-mount"></div>
+        <div id="j0n4t-pg-tree-mount" class="j0n4t-pg-modal-tree-list"></div>
       </div>
       <div class="j0n4t-pg-modal-actions">
         <button type="button" class="j0n4t-pg-btn" id="j0n4t-pg-imp-cancel" style="background:#444;">Cancel</button>

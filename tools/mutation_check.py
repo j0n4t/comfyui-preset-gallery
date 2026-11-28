@@ -918,6 +918,20 @@ MUTATIONS = [
      "box-shadow: 0 0 4px #007acc; flex: none; }",
      "box-shadow: 0 0 4px #007acc; }",
      "tests/unit/preset_basket.test.ts"),
+    # The presets scroll inside their own box, so the Select/Collapse controls
+    # and the library name row stay put instead of scrolling out of view.
+    ("web/ExportUtils.js",
+     '<div id="j0n4t-pg-tree-mount" class="j0n4t-pg-modal-tree-list"></div>',
+     '<div id="j0n4t-pg-tree-mount"></div>',
+     "tests/unit/export_utils.test.ts"),
+    ("web/ExportUtils.js",
+     'itemsBox.className = "j0n4t-pg-tree-group-items j0n4t-pg-picker-items";',
+     'itemsBox.className = "j0n4t-pg-tree-group-items";',
+     "tests/unit/export_utils.test.ts"),
+    ("web/ModalUtils.js",
+     ".j0n4t-pg-modal-tree-list .j0n4t-pg-picker-items { flex: 1 1 auto; min-height: 0; overflow-y: auto; }",
+     ".j0n4t-pg-modal-tree-list .j0n4t-pg-picker-items { flex: 1 1 auto; min-height: 0; }",
+     "tests/unit/modal_utils.test.ts"),
 ]
 
 

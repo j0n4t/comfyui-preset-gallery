@@ -327,6 +327,20 @@ test("import modal compares against the row's library", async () => {
       },
     );
 
+    const mount = document.querySelector("#j0n4t-pg-tree-mount");
+    assert.ok(
+      mount?.classList.contains("j0n4t-pg-modal-tree-list"),
+      "the import dialog caps the picker inside the modal",
+    );
+    assert.ok(
+      mount
+        ?.querySelector(".j0n4t-pg-picker-items")
+        ?.previousElementSibling?.classList.contains(
+          "j0n4t-pg-tree-group-header",
+        ),
+      "the library header sits above the scrolling preset list",
+    );
+
     // main already holds Imported, so the row reports the duplicate
     assert.match(
       document.querySelector(".j0n4t-pg-bundle-consequence")?.textContent ??

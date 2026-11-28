@@ -212,4 +212,10 @@ test("the modal stylesheet is the one that styles the modal's own classes", () =
     /\.j0n4t-pg-modal-content\s*\{[^}]*overflow-y:\s*auto[^}]*\}/,
     "the modal body scrolls",
   );
+
+  assert.match(
+    ModalUtils.MODAL_STYLES,
+    /\.j0n4t-pg-modal-tree-list \.j0n4t-pg-picker-items\s*\{[^}]*min-height:\s*0[^}]*overflow-y:\s*auto[^}]*\}/,
+    "only the preset list scrolls, leaving the picker header in place",
+  );
 });
