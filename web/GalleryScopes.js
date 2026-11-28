@@ -69,15 +69,36 @@ const SCOPE_FIELDS = {
 };
 
 /**
- * @param {{ nodeId: string, storage?: Storage | null, getTabId?: () => string }} options
+ * @param {{ nodeId: string, storage?: Storage | null, getTabId?: () => string, fields?: Record<string, ScopeField> }} options
  * @returns {GalleryScopes}
  */
-function createGalleryScopes({ nodeId, storage = defaultStorage(), getTabId }) {
+function createGalleryScopes(options) {
+  const {
+    nodeId,
+    storage = defaultStorage(),
+    getTabId,
+    fields: extraFields,
+  } = options;
+  /** @type {Record<string, ScopeField>} */
+  const fields = { ...SCOPE_FIELDS, ...(extraFields || {}) };
+  /** @type {string | null} */
+  let activeTabId = null;
+
   /** @param {string} name @returns {ScopeField} */
   function field(name) {
-    const found = SCOPE_FIELDS[name];
+    const found = fields[name];
     if (!found) throw new Error(`Unknown scoped setting: ${name}`);
     return found;
+  }
+
+  /** @returns {string | null} */
+  function getActiveTabId() {
+    return activeTabId ?? getTabId?.() ?? null;
+  }
+
+  /** @param {string | null} id */
+  function setActiveTabId(id) {
+    activeTabId = id;
   }
 
   /** @param {string} name @returns {string} */
@@ -85,8 +106,9 @@ function createGalleryScopes({ nodeId, storage = defaultStorage(), getTabId }) {
     const scope = field(name).scope;
     if (scope === "global") return "global";
     if (scope === "node") return nodeId;
-    if (!getTabId) throw new Error(`Scoped setting ${name} needs a tab id`);
-    return getTabId();
+    const tabId = getActiveTabId();
+    if (!tabId) throw new Error(`Scoped setting ${name} needs a tab id`);
+    return `${nodeId}:${tabId}`;
   }
 
   /** @param {string} name @returns {string} */
@@ -115,7 +137,49 @@ function createGalleryScopes({ nodeId, storage = defaultStorage(), getTabId }) {
     writeJson(blobKey, { ...blob, [name]: value }, storage);
   }
 
-  return { nodeId, get, set, key, ownerId };
+  /**
+   * Copy one tab's tab-scoped values into another, for a new tab that
+   * inherits its settings and for a duplicated tab.
+   * @param {string} fromTabId
+   * @param {string} toTabId
+   */
+  function cloneTab(fromTabId, toTabId) {
+    const from = readJson(
+      STORAGE_KEYS.scoped("tab", `${nodeId}:${fromTabId}`),
+      null,
+      storage,
+    );
+    /** @type {Record<string, *>} */
+    const payload = {};
+    for (const [name, entry] of Object.entries(fields)) {
+      if (
+        entry.scope === "tab" &&
+        from &&
+        typeof from === "object" &&
+        from[name] !== undefined
+      ) {
+        payload[name] = from[name];
+      }
+    }
+    writeJson(STORAGE_KEYS.scoped("tab", `${nodeId}:${toTabId}`), payload, storage);
+  }
+
+  /** @param {string} tabId */
+  function clearTab(tabId) {
+    storage?.removeItem(STORAGE_KEYS.scoped("tab", `${nodeId}:${tabId}`));
+  }
+
+  return {
+    nodeId,
+    get,
+    set,
+    key,
+    ownerId,
+    getActiveTabId,
+    setActiveTabId,
+    cloneTab,
+    clearTab,
+  };
 }
 
 export { SCOPE_FIELDS, NODE_ID_PROPERTY, ensureNodeId, createGalleryScopes };

@@ -33,6 +33,7 @@ export default class PresetBasketTabs {
       this.activeTabId = saved.activeTabId;
       const active = this.active();
       if (active) this.context.restoreTabSelection(active);
+      this.context.scopes.setActiveTabId(this.activeTabId);
       return true;
     }
 
@@ -46,6 +47,7 @@ export default class PresetBasketTabs {
     });
     this.tabs = [tab];
     this.activeTabId = tab.id;
+    this.context.scopes.setActiveTabId(tab.id);
     this.persist();
     return false;
   }
@@ -166,6 +168,7 @@ export default class PresetBasketTabs {
     if (!tab) return false;
 
     this.activeTabId = tabId;
+    this.context.scopes.setActiveTabId(tabId);
     this.restore(tab);
     this.persist();
     return true;
@@ -207,12 +210,15 @@ export default class PresetBasketTabs {
    */
   create(fields = {}) {
     this.snapshot();
+    const previousId = this.activeTabId;
     const tab = this.newTab({
       title: fields.title,
       basket: fields.chips || [],
     });
     this.tabs.push(tab);
     this.activeTabId = tab.id;
+    this.context.scopes.setActiveTabId(tab.id);
+    if (previousId) this.context.scopes.cloneTab(previousId, tab.id);
     this.restore(tab);
     this.persist();
     return tab;
@@ -237,6 +243,8 @@ export default class PresetBasketTabs {
     };
     this.tabs.push(copy);
     this.activeTabId = copy.id;
+    this.context.scopes.setActiveTabId(copy.id);
+    this.context.scopes.cloneTab(source.id, copy.id);
     this.restore(copy);
     this.persist();
     return copy;
@@ -254,6 +262,7 @@ export default class PresetBasketTabs {
     if (index === -1) return false;
 
     this.tabs.splice(index, 1);
+    if (tabId) this.context.scopes.clearTab(tabId);
 
     if (this.activeTabId !== tabId) {
       this.persist();

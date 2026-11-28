@@ -229,6 +229,46 @@ test("two node owners keep separate tab lists in shared storage", () => {
   assert.ok(storage._map.get("pg:v2:node:pg_other"));
 });
 
+test("load and switchTo keep the scopes active-tab provider in sync", () => {
+  const env = makeEnv({
+    storage: fakeStorage({
+      [SCOPED_KEY]: savedPayload([tab("t1"), tab("t2")], "t1"),
+    }),
+  });
+  env.tabs.load();
+  assert.equal(env.scopes.getActiveTabId(), "t1");
+  env.tabs.switchTo("t2");
+  assert.equal(env.scopes.getActiveTabId(), "t2");
+});
+
+test("a new tab inherits scoped values, a duplicate copies them, and close clears them", () => {
+  const storage = fakeStorage();
+  const fields = {
+    probe: {
+      scope: "tab" as const,
+      fallback: () => false,
+      validate: (value: unknown) => value === true,
+    },
+  };
+  const env = makeEnv({ storage });
+  const scopes = createGalleryScopes({ nodeId: "pg_test", storage, fields });
+  env.tabs.context.scopes = scopes;
+  env.tabs.load();
+
+  scopes.set("probe", true);
+  const created = env.tabs.create();
+  assert.equal(scopes.get("probe"), true, "a new tab copies the active tab");
+  const duplicate = env.tabs.duplicate(created.id);
+  assert.ok(duplicate);
+  assert.equal(scopes.get("probe"), true, "a duplicate copies its source");
+
+  env.tabs.switchTo(env.tabs.tabs[0].id);
+  assert.equal(env.tabs.remove(duplicate.id), true);
+  assert.equal(storage._map.has(`pg:v2:tab:pg_test:${duplicate.id}`), false);
+  scopes.setActiveTabId(duplicate.id);
+  assert.equal(scopes.get("probe"), false);
+});
+
 // --- switching ---
 
 test("switchTo snapshots the outgoing tab, installs the incoming one and persists once", () => {

@@ -210,6 +210,10 @@ type GalleryScopes = {
   set: (name: string, value: any) => void;
   key: (name: string) => string;
   ownerId: (name: string) => string;
+  getActiveTabId: () => string | null;
+  setActiveTabId: (id: string | null) => void;
+  cloneTab: (fromTabId: string, toTabId: string) => void;
+  clearTab: (tabId: string) => void;
 };
 
 /**

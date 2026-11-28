@@ -61,6 +61,88 @@ test("legacy and malformed values are ignored", () => {
   assert.deepEqual(scopes.get("pins"), ["a"], "non-string ids are dropped");
 });
 
+const TAB_FIELD = {
+  probe: {
+    scope: "tab" as const,
+    fallback: () => false,
+    validate: (value: unknown) => value === true,
+  },
+};
+
+test("tab-scoped values follow the active tab and stay isolated", () => {
+  const storage = fakeStorage();
+  const scopes = createGalleryScopes({
+    nodeId: "pg_a",
+    storage,
+    fields: TAB_FIELD,
+  });
+
+  scopes.setActiveTabId("tab_1");
+  scopes.set("probe", true);
+  assert.equal(scopes.key("probe"), "pg:v2:tab:pg_a:tab_1");
+  scopes.setActiveTabId("tab_2");
+  assert.equal(scopes.get("probe"), false);
+  scopes.setActiveTabId("tab_1");
+  assert.equal(scopes.get("probe"), true);
+});
+
+test("tab owners are node-specific", () => {
+  const storage = fakeStorage();
+  const a = createGalleryScopes({ nodeId: "pg_a", storage, fields: TAB_FIELD });
+  const b = createGalleryScopes({ nodeId: "pg_b", storage, fields: TAB_FIELD });
+  a.setActiveTabId("tab_1");
+  b.setActiveTabId("tab_1");
+
+  a.set("probe", true);
+  assert.equal(b.get("probe"), false);
+});
+
+test("cloneTab copies tab-scoped values, not node-scoped ones", () => {
+  const storage = fakeStorage();
+  const scopes = createGalleryScopes({
+    nodeId: "pg_a",
+    storage,
+    fields: TAB_FIELD,
+  });
+  scopes.setActiveTabId("tab_1");
+  scopes.set("probe", true);
+  scopes.set("rawBasket", true);
+
+  scopes.cloneTab("tab_1", "tab_2");
+  scopes.setActiveTabId("tab_2");
+  assert.equal(scopes.get("probe"), true);
+  const copied = JSON.parse(storage.getItem("pg:v2:tab:pg_a:tab_2")!);
+  assert.deepEqual(Object.keys(copied), ["probe"], "no node field is copied");
+  assert.equal(
+    scopes.get("rawBasket"),
+    true,
+    "node-scoped values stay shared across tabs",
+  );
+});
+
+test("clearTab drops only that tab's values", () => {
+  const storage = fakeStorage();
+  const scopes = createGalleryScopes({
+    nodeId: "pg_a",
+    storage,
+    fields: TAB_FIELD,
+  });
+  scopes.setActiveTabId("tab_1");
+  scopes.set("probe", true);
+  scopes.setActiveTabId("tab_2");
+  scopes.set("probe", true);
+
+  scopes.clearTab("tab_1");
+  assert.equal(
+    storage.getItem("pg:v2:tab:pg_a:tab_1"),
+    null,
+    "only the closed tab's blob is removed",
+  );
+  assert.equal(scopes.get("probe"), true);
+  scopes.setActiveTabId("tab_1");
+  assert.equal(scopes.get("probe"), false);
+});
+
 test("ensureNodeId stores one stable id per node", () => {
   const node: { properties?: Record<string, string> } = { properties: {} };
   const first = ensureNodeId(node);
