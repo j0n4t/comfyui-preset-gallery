@@ -89,7 +89,7 @@ export default class PresetGallerySettings {
        tab height leaves after the controls and scroll, so a tab never grows
        with the library count and the dialog stays one size. */
     .j0n4t-pg-io-tree-field { flex: 1 ; min-height: 0 ; }
-    .j0n4t-pg-io-tree-field > div { flex: 1 ; min-height: 0 ; overflow-y: auto ; }
+    .j0n4t-pg-io-tree-field > div { flex: 1 ; min-height: 0 ; }
     #j0n4t-pg-tab-display > .j0n4t-pg-modal-field:first-child { flex: 1 ; min-height: 0 ; }
     .j0n4t-pg-shortcuts-grid { display: grid ; grid-template-columns: 1fr 1fr; gap: 12px ; font-size: 11px; }
     .j0n4t-pg-shortcut-group { background: #1a1a1a ; border: 1px solid #333 ; border-radius: 4px ; padding: 8px 10px; }
@@ -874,7 +874,7 @@ export default class PresetGallerySettings {
         served,
         mode: "export",
       });
-      treeEl.replaceChildren(tree.element);
+      ExportUtils.mountLibraryPicker(/** @type {HTMLElement} */ (treeEl), tree);
     };
 
     const renderLibrarySelect = () => {
@@ -901,7 +901,10 @@ export default class PresetGallerySettings {
         served,
         mode: "export",
       });
-      bundleTreeEl.replaceChildren(bundleTree.element);
+      ExportUtils.mountLibraryPicker(
+        /** @type {HTMLElement} */ (bundleTreeEl),
+        bundleTree,
+      );
     };
 
     const syncScope = () => {

@@ -421,8 +421,8 @@ test("a bundle dialog imports only the presets checked in its tree", async () =>
       "the bundle dialog caps the picker inside the modal",
     );
     assert.ok(
-      tree?.classList.contains("j0n4t-pg-modal-tree-rows"),
-      "several libraries get their own bounded lists in a scrolling stack",
+      tree?.classList.contains("j0n4t-pg-picker-viewport"),
+      "the bundle picker uses the same pinned-header layout as the import dialog",
     );
     assert.ok(
       tree

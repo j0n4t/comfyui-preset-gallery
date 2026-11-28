@@ -833,6 +833,18 @@ const ExportUtils = {
   },
 
   /**
+   * Mount a picker in the shared viewport: sticky controls, library headers
+   * above their lists, and a bounded list per row. The only-row rule fills the
+   * viewport, so a folder move that adds a row cannot change the layout.
+   * @param {HTMLElement} mount
+   * @param {{ element: HTMLElement }} picker
+   */
+  mountLibraryPicker(mount, picker) {
+    mount.classList.add("j0n4t-pg-picker-viewport");
+    mount.replaceChildren(picker.element);
+  },
+
+  /**
    * The editable preview of what an import or export will write.
    *
    * Every row is one library: a checkbox, a name with a pencil, a line saying
@@ -1755,14 +1767,7 @@ const ExportUtils = {
     const mount = /** @type {HTMLElement | null} */ (
       modal.querySelector(`#j0n4t-pg-${idPrefix}-tree`)
     );
-    if (mount) {
-      // One library can hand all the space to its presets. Several need their
-      // own bounded lists and a scrollable stack of rows instead.
-      if (rows.length > 1) {
-        mount.classList.add("j0n4t-pg-modal-tree-rows");
-      }
-      mount.replaceChildren(picker.element);
-    }
+    if (mount) ExportUtils.mountLibraryPicker(mount, picker);
 
     const close = () => overlay.remove();
     const cancelBtn = /** @type {HTMLButtonElement | null} */ (

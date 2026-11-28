@@ -215,12 +215,17 @@ test("the modal stylesheet is the one that styles the modal's own classes", () =
 
   assert.match(
     ModalUtils.MODAL_STYLES,
-    /\.j0n4t-pg-modal-tree-list \.j0n4t-pg-picker-items\s*\{[^}]*min-height:\s*0[^}]*overflow-y:\s*auto[^}]*\}/,
-    "only the preset list scrolls, leaving the picker header in place",
+    /\.j0n4t-pg-picker-viewport \.j0n4t-pg-picker-items\s*\{[^}]*max-height:\s*180px[^}]*overflow-y:\s*auto[^}]*\}/,
+    "every picker list is bounded and scrolls, single or bundle",
   );
   assert.match(
     ModalUtils.MODAL_STYLES,
-    /\.j0n4t-pg-modal-tree-rows \.j0n4t-pg-selector-controls\s*\{[^}]*position:\s*sticky[^}]*\}/,
-    "the bulk controls stay visible while a multi-library stack scrolls",
+    /\.j0n4t-pg-picker-viewport \.j0n4t-pg-selector-controls\s*\{[^}]*position:\s*sticky[^}]*\}/,
+    "the bulk controls stay visible while the picker scrolls",
+  );
+  assert.match(
+    ModalUtils.MODAL_STYLES,
+    /\.j0n4t-pg-modal-tree-list\s*\{[^}]*height:\s*55vh[^}]*max-height:\s*560px[^}]*\}/,
+    "the import picker uses the same responsive height as the settings tabs",
   );
 });

@@ -1030,6 +1030,19 @@ test("the Import / Export tab exports the libraries picked in bundle scope", asy
     );
     assert.equal(boxes.length, 2, "one row per library");
     assert.ok(boxes[0].checked && boxes[1].checked, "every library is picked");
+    const treeMount = modal.querySelector("#j0n4t-pg-io-bundle-tree");
+    assert.ok(
+      treeMount?.classList.contains("j0n4t-pg-picker-viewport"),
+      "the export picker uses the shared pinned-header layout",
+    );
+    assert.ok(
+      treeMount
+        ?.querySelector(".j0n4t-pg-picker-items")
+        ?.previousElementSibling?.classList.contains(
+          "j0n4t-pg-tree-group-header",
+        ),
+      "the library header sits above the scrolling preset list",
+    );
 
     boxes[1].checked = false;
     boxes[1].dispatchEvent(new Event("change"));
@@ -1110,6 +1123,19 @@ test("the Import / Export tab exports the selected presets of one library", asyn
       "#j0n4t-pg-io-tree .j0n4t-pg-item-cb",
     );
     assert.equal(boxes.length, 2);
+    const singleMount = modal.querySelector("#j0n4t-pg-io-tree");
+    assert.ok(
+      singleMount?.classList.contains("j0n4t-pg-picker-viewport"),
+      "the single-library export uses the same picker layout",
+    );
+    assert.ok(
+      singleMount
+        ?.querySelector(".j0n4t-pg-picker-items")
+        ?.previousElementSibling?.classList.contains(
+          "j0n4t-pg-tree-group-header",
+        ),
+      "its library header sits above the scrolling preset list",
+    );
     for (const box of boxes) {
       box.checked = false;
       box.dispatchEvent(new Event("change"));
@@ -1172,7 +1198,12 @@ test("the settings tabs share one width and a moderate height", () => {
   );
   assert.match(
     PresetGallerySettings.STYLES,
+    /\.j0n4t-pg-io-tree-field > div\s*\{[^}]*flex:\s*1[^}]*min-height:\s*0/,
+    "the preset mount can shrink inside its field",
+  );
+  assert.doesNotMatch(
+    PresetGallerySettings.STYLES,
     /\.j0n4t-pg-io-tree-field > div\s*\{[^}]*overflow-y:\s*auto/,
-    "the preset view scrolls instead of the whole tab",
+    "the whole preset view no longer scrolls; its shared list does",
   );
 });

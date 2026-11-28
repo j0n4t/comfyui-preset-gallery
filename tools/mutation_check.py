@@ -209,8 +209,8 @@ MUTATIONS = [
     # The preset area scrolls; without it the whole tab grows with the library
     # count and the dialog stops being one size.
     ("web/PresetGallerySettings.js",
-     ".j0n4t-pg-io-tree-field > div { flex: 1 ; min-height: 0 ; overflow-y: auto ; }",
      ".j0n4t-pg-io-tree-field > div { flex: 1 ; min-height: 0 ; }",
+     ".j0n4t-pg-io-tree-field > div { flex: 1 ; }",
      "tests/unit/preset_gallery_settings.test.ts"),
     # An expanded modal's class has to be the one the stylesheet styles: the
     # app once injected a second sheet under the same id, which silently won
@@ -933,16 +933,31 @@ MUTATIONS = [
      'itemsBox.className = "j0n4t-pg-tree-group-items";',
      "tests/unit/export_utils.test.ts"),
     ("web/ModalUtils.js",
-     ".j0n4t-pg-modal-tree-list .j0n4t-pg-picker-items { flex: 1 1 auto; min-height: 0; overflow-y: auto; }",
-     ".j0n4t-pg-modal-tree-list .j0n4t-pg-picker-items { flex: 1 1 auto; min-height: 0; }",
+     ".j0n4t-pg-picker-viewport .j0n4t-pg-picker-items { max-height: 180px; overflow-y: auto; }",
+     ".j0n4t-pg-picker-viewport .j0n4t-pg-picker-items { max-height: 180px; }",
      "tests/unit/modal_utils.test.ts"),
     ("web/ExportUtils.js",
-     "if (rows.length > 1) {",
-     "if (false) {",
-     "tests/unit/library_bundle.test.ts"),
+     'mount.classList.add("j0n4t-pg-picker-viewport");',
+     "",
+     "tests/unit/export_utils.test.ts"),
+    ("web/PresetGallerySettings.js",
+     "ExportUtils.mountLibraryPicker(/** @type {HTMLElement} */ (treeEl), tree);",
+     "treeEl.replaceChildren(tree.element);",
+     "tests/unit/preset_gallery_settings.test.ts"),
+    ("web/PresetGallerySettings.js",
+     "ExportUtils.mountLibraryPicker(\n"
+     "        /** @type {HTMLElement} */ (bundleTreeEl),\n"
+     "        bundleTree,\n"
+     "      );",
+     "bundleTreeEl.replaceChildren(bundleTree.element);",
+     "tests/unit/preset_gallery_settings.test.ts"),
     ("web/ModalUtils.js",
-     ".j0n4t-pg-modal-tree-rows .j0n4t-pg-selector-controls { position: sticky; top: 0; z-index: 1; background: #141414; }",
-     ".j0n4t-pg-modal-tree-rows .j0n4t-pg-selector-controls { top: 0; z-index: 1; background: #141414; }",
+     ".j0n4t-pg-picker-viewport .j0n4t-pg-selector-controls { position: sticky; top: 0; z-index: 1; background: #141414; }",
+     ".j0n4t-pg-picker-viewport .j0n4t-pg-selector-controls { top: 0; z-index: 1; background: #141414; }",
+     "tests/unit/modal_utils.test.ts"),
+    ("web/ModalUtils.js",
+     ".j0n4t-pg-modal-tree-list { height: 55vh; max-height: 560px; }",
+     ".j0n4t-pg-modal-tree-list { max-height: 560px; }",
      "tests/unit/modal_utils.test.ts"),
 ]
 

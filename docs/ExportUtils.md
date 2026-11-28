@@ -86,7 +86,7 @@ The module relies on several helper modules:
   - _Keep both (Rename imported with `_copy`)_
 - **Import Custom Colors**: Toggle for importing group colors (`__color__`).
 - **Import Summary**: One line per row in the confirmation modal - new / replaced / unchanged, and the preset count the destination library will hold once the strategy is applied.
-- **Shared dialog**: `showImportDialog` builds the overlay, picker mount, colours checkbox, Cancel/Confirm wiring and summary confirmation for both this dialog and `showImportBundleModal`; each caller supplies only its title, row seed and summary lines. One library gives its preset list the whole panel; several get a bounded list each below sticky bulk controls.
+- **Shared dialog**: `showImportDialog` builds the overlay, picker mount, colours checkbox, Cancel/Confirm wiring and summary confirmation for both this dialog and `showImportBundleModal`; each caller supplies only its title, row seed and summary lines. `mountLibraryPicker` places the picker in the shared `.j0n4t-pg-picker-viewport` layout used here and in the Settings export tab; this dialog's mount adds `.j0n4t-pg-modal-tree-list` for a 55vh/560px cap like the Settings panels. Every library list is bounded and scrolls below sticky bulk controls, so a folder move that creates another row changes no layout.
 
 ### 7. File Import Processor (`importFile`)
 
