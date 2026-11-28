@@ -597,6 +597,10 @@ test("collapse all collapses the folders and any preset's expanded contents", ()
     ],
   });
   document.body.appendChild(p.element);
+  assert.ok(
+    p.element.querySelector(".j0n4t-pg-picker-list .j0n4t-pg-bundle-group"),
+    "rows live in one scrolling list below the controls",
+  );
 
   // Open one preset's details drawer and its inline editor.
   p.element.querySelector<HTMLElement>(".j0n4t-pg-details-btn")?.click();
@@ -646,6 +650,10 @@ test("collapse all collapses the folders and any preset's expanded contents", ()
 
 test("export mode keeps the pencil but drops the consequence line", () => {
   const exp = picker({ mode: "export" });
+  assert.ok(
+    exp.element.classList.contains("j0n4t-pg-picker-export"),
+    "the export picker marks its shorter header for the sticky offset",
+  );
   assert.ok(
     exp.element.querySelector(".j0n4t-pg-bundle-rename"),
     "a row can still be renamed, which names the library written",

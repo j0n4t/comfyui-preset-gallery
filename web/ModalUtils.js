@@ -15,13 +15,13 @@ export default class ModalUtils {
     .j0n4t-pg-modal { background: #1f1f1f; border: 1px solid #007acc; border-radius: 8px; min-width: 200px; padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.6); font-family: sans-serif; display: flex; flex-direction: column; gap: 12px; color: #eee; max-height: 90vh; box-sizing: border-box; }
     .j0n4t-pg-modal-content { min-height: 0; overflow-y: auto; }
     .j0n4t-pg-modal-tree-field { min-height: 0; }
-    /* One picker layout for every import and export picker; a folder move can
-       add a row at any time, so the single-row case uses the same rules. */
-    .j0n4t-pg-picker-viewport { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
-    .j0n4t-pg-picker-viewport > .j0n4t-pg-selector-container { flex: 1 1 auto; min-height: 0; }
-    .j0n4t-pg-picker-viewport .j0n4t-pg-selector-controls { position: sticky; top: 0; z-index: 1; background: #141414; }
-    .j0n4t-pg-picker-viewport .j0n4t-pg-bundle-group { flex: none; }
-    .j0n4t-pg-picker-viewport .j0n4t-pg-picker-items { max-height: 180px; overflow-y: auto; }
+    /* Explorer-style picker: controls stay above one scrolling row list. */
+    .j0n4t-pg-picker-viewport { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .j0n4t-pg-picker-viewport > .j0n4t-pg-selector-container { flex: 1; min-height: 0; }
+    .j0n4t-pg-picker-list { display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; overflow-y: auto; }
+    .j0n4t-pg-picker-list > .j0n4t-pg-bundle-group > .j0n4t-pg-tree-group-header { position: sticky; top: 0; z-index: 2; background: #141414; }
+    .j0n4t-pg-picker-list .j0n4t-pg-selector-tree .j0n4t-pg-tree-group-header { position: sticky; top: var(--pg-picker-header-h, 36px); z-index: 1; background: #141414; }
+    .j0n4t-pg-picker-export { --pg-picker-header-h: 24px; }
     .j0n4t-pg-modal-tree-list { height: 55vh; max-height: 560px; }
     .j0n4t-pg-modal.j0n4t-pg-modal-expand { width: 520px; max-width: 90vw; }
     .j0n4t-pg-modal h3 { margin: 0; font-size: 13px; font-weight: bold; color: #fff; display: flex; align-items: center; gap: 6px; }

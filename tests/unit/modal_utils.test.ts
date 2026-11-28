@@ -215,13 +215,23 @@ test("the modal stylesheet is the one that styles the modal's own classes", () =
 
   assert.match(
     ModalUtils.MODAL_STYLES,
-    /\.j0n4t-pg-picker-viewport \.j0n4t-pg-picker-items\s*\{[^}]*max-height:\s*180px[^}]*overflow-y:\s*auto[^}]*\}/,
-    "every picker list is bounded and scrolls, single or bundle",
+    /\.j0n4t-pg-picker-list\s*\{[^}]*flex:\s*1[^}]*min-height:\s*0[^}]*overflow-y:\s*auto[^}]*\}/,
+    "one row list scrolls, so rows keep their natural height",
   );
   assert.match(
     ModalUtils.MODAL_STYLES,
-    /\.j0n4t-pg-picker-viewport \.j0n4t-pg-selector-controls\s*\{[^}]*position:\s*sticky[^}]*\}/,
-    "the bulk controls stay visible while the picker scrolls",
+    /\.j0n4t-pg-picker-list > \.j0n4t-pg-bundle-group > \.j0n4t-pg-tree-group-header\s*\{[^}]*position:\s*sticky[^}]*top:\s*0[^}]*z-index:\s*2[^}]*\}/,
+    "the library header sticks at the top of the list",
+  );
+  assert.match(
+    ModalUtils.MODAL_STYLES,
+    /\.j0n4t-pg-picker-list \.j0n4t-pg-selector-tree \.j0n4t-pg-tree-group-header\s*\{[^}]*position:\s*sticky[^}]*top:\s*var\(--pg-picker-header-h[^)]*\)[^}]*z-index:\s*1[^}]*\}/,
+    "a folder header sticks below the library header, not over it",
+  );
+  assert.match(
+    ModalUtils.MODAL_STYLES,
+    /\.j0n4t-pg-picker-export\s*\{[^}]*--pg-picker-header-h:\s*24px[^}]*\}/,
+    "export's one-line header gets a matching sticky offset",
   );
   assert.match(
     ModalUtils.MODAL_STYLES,

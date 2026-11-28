@@ -871,6 +871,10 @@ const ExportUtils = {
   }) {
     const container = document.createElement("div");
     container.className = "j0n4t-pg-selector-container";
+    // Export rows have no consequence line, so their headers are one line short.
+    container.classList.add(
+      mode === "export" ? "j0n4t-pg-picker-export" : "j0n4t-pg-picker-import",
+    );
 
     const controls = document.createElement("div");
     controls.className = "j0n4t-pg-selector-controls";
@@ -894,6 +898,12 @@ const ExportUtils = {
       ` : ""}
     `;
     container.appendChild(controls);
+
+    // One scrolling row list below the controls, like an explorer tree: rows
+    // keep their natural height and their headers stick while it scrolls.
+    const listEl = document.createElement("div");
+    listEl.className = "j0n4t-pg-picker-list";
+    container.appendChild(listEl);
 
     /**
      * @param {{sourceId: string, name: string, presets: PresetCache}} input
@@ -1037,7 +1047,7 @@ const ExportUtils = {
       const pr = makeRow(input);
       pr.created = true;
       pickerRows.push(pr);
-      container.appendChild(renderRow(pr));
+      listEl.appendChild(renderRow(pr));
       if (keptKeys) {
         itemBoxes(itemsOf(pr)).forEach((cb) => {
           cb.checked = keptKeys.has(cb.value);
@@ -1201,7 +1211,7 @@ const ExportUtils = {
     };
 
     for (const pr of pickerRows) {
-      container.appendChild(renderRow(pr));
+      listEl.appendChild(renderRow(pr));
     }
 
     const strategyEl = /** @type {HTMLSelectElement | null} */ (
