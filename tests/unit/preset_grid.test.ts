@@ -2,6 +2,7 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import "./dom-harness.ts";
 import PresetGrid from "../../web/PresetGrid.js";
+import { createGalleryScopes } from "../../web/GalleryScopes.js";
 import PresetDisplay from "../../web/PresetDisplay.js";
 import ModalUtils from "../../web/ModalUtils.js";
 import PresetGalleryAPI from "../../web/PresetGalleryAPI.js";
@@ -88,6 +89,7 @@ function makeGridContext() {
   };
   const context = {
     dom,
+    scopes: createGalleryScopes({ nodeId: "pg_grid" }),
     widget: { value: "", callback: () => {} },
     getSelectedArray: () =>
       state.widgetValue
@@ -309,7 +311,7 @@ test("switchView swaps the grid class, the active button and the stored view", (
   assert.ok(listBtn.classList.contains("active"));
   assert.equal(listBtn.getAttribute("aria-pressed"), "true");
   assert.ok(!bigBtn.classList.contains("active"));
-  assert.equal(localStorage.getItem("comfy_preset_gallery_view"), "list");
+  assert.equal(JSON.parse(localStorage.getItem("pg:v2:global:global")!).view, "list");
 });
 
 // --- syncSelection ---
@@ -390,11 +392,11 @@ test("the grouping checkbox hides the headers and persists the flag", () => {
 
   dom.chkGroup.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   assert.ok(dom.grid.classList.contains("hide-folders"));
-  assert.equal(localStorage.getItem("comfy_preset_gallery_grouped"), "false");
+  assert.equal(JSON.parse(localStorage.getItem("pg:v2:global:global")!).grouped, false);
 
   dom.chkGroup.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   assert.ok(!dom.grid.classList.contains("hide-folders"));
-  assert.equal(localStorage.getItem("comfy_preset_gallery_grouped"), "true");
+  assert.equal(JSON.parse(localStorage.getItem("pg:v2:global:global")!).grouped, true);
 });
 
 test("the show-hidden button persists its flag", () => {
@@ -402,16 +404,10 @@ test("the show-hidden button persists its flag", () => {
 
   dom.btnHideHidden.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   assert.ok(dom.btnHideHidden.classList.contains("active"));
-  assert.equal(
-    localStorage.getItem("comfy_preset_gallery_show_hidden"),
-    "true",
-  );
+  assert.equal(JSON.parse(localStorage.getItem("pg:v2:global:global")!).showHidden, true);
 
   dom.btnHideHidden.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-  assert.equal(
-    localStorage.getItem("comfy_preset_gallery_show_hidden"),
-    "false",
-  );
+  assert.equal(JSON.parse(localStorage.getItem("pg:v2:global:global")!).showHidden, false);
 });
 
 // --- roll toggle and item click ---

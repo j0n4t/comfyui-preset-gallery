@@ -36,6 +36,51 @@ function asIdList(value) {
     : [];
 }
 
+/** @param {unknown} value @returns {boolean} */
+function asTrue(value) {
+  return value === true;
+}
+
+/** @param {unknown} value @returns {boolean} */
+function asNotFalse(value) {
+  return value !== false;
+}
+
+/** @param {unknown} value @returns {string} */
+function asView(value) {
+  return typeof value === "string" && ["small", "big", "list"].includes(value)
+    ? value
+    : "big";
+}
+
+/** @param {unknown} value @returns {GalleryHeightMode} */
+function asHeightMode(value) {
+  return value === "fixed" || value === "unlimited"
+    ? value
+    : /** @type {GalleryHeightMode} */ ("fit");
+}
+
+/** @param {unknown} value @returns {number} */
+function asHeight(value) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : 640;
+}
+
+/** @param {unknown} value @returns {GalleryPanelSizes} */
+function asPanelSizes(value) {
+  /** @type {GalleryPanelSizes} */
+  const sizes = {};
+  const source =
+    value && typeof value === "object" && !Array.isArray(value)
+      ? /** @type {Record<string, unknown>} */ (value)
+      : {};
+  for (const key of /** @type {const} */ (["basket", "editor"])) {
+    const size = Number(source[key]);
+    if (Number.isFinite(size) && size > 0) sizes[key] = Math.round(size);
+  }
+  return sizes;
+}
+
 /**
  * @param {unknown} value
  * @returns {BasketTabDice}
@@ -102,6 +147,48 @@ const SCOPE_FIELDS = {
     scope: "tab",
     fallback: () => asDiceOptions(null),
     validate: asDiceOptions,
+  },
+  view: { scope: "global", fallback: () => "big", validate: asView },
+  grouped: { scope: "global", fallback: () => true, validate: asNotFalse },
+  showHidden: { scope: "global", fallback: () => false, validate: asTrue },
+  panelCollapsed: { scope: "global", fallback: () => false, validate: asTrue },
+  galleryHidden: { scope: "global", fallback: () => false, validate: asTrue },
+  collapsedFolders: {
+    scope: "global",
+    fallback: () => [],
+    validate: asIdList,
+  },
+  excludedRollFolders: {
+    scope: "global",
+    fallback: () => [],
+    validate: asIdList,
+  },
+  heightMode: {
+    scope: "global",
+    fallback: () => /** @type {GalleryHeightMode} */ ("fit"),
+    validate: asHeightMode,
+  },
+  heightFixed: { scope: "global", fallback: () => 640, validate: asHeight },
+  rememberPanelSizes: {
+    scope: "global",
+    fallback: () => false,
+    validate: asTrue,
+  },
+  panelSizes: {
+    scope: "global",
+    fallback: () => /** @type {GalleryPanelSizes} */ ({}),
+    validate: asPanelSizes,
+  },
+  qualifyChips: { scope: "global", fallback: () => true, validate: asNotFalse },
+  showChipLibraryBadges: {
+    scope: "global",
+    fallback: () => true,
+    validate: asNotFalse,
+  },
+  showGridLibraryBadges: {
+    scope: "global",
+    fallback: () => true,
+    validate: asNotFalse,
   },
 };
 

@@ -3,14 +3,6 @@ import PresetDOM from "./PresetDOM.js";
 import PresetGalleryAPI from "./PresetGalleryAPI.js";
 import PresetLogic from "./PresetLogic.js";
 import PresetDisplay from "./PresetDisplay.js";
-import {
-  STORAGE_KEYS,
-  defaultStorage,
-  readBool,
-  readString,
-  writeBool,
-  writeString,
-} from "./GalleryStorage.js";
 
 export default class PresetGrid {
   static GROUP_HEADER_STYLES = /*css*/ `
@@ -97,7 +89,7 @@ export default class PresetGrid {
         btn.setAttribute("aria-pressed", String(isActive));
       });
     this.dom.grid.classList.add(`view-${viewName}`);
-    writeString(STORAGE_KEYS.view, viewName, defaultStorage());
+    this.context.scopes.set("view", viewName);
   }
 
   executeFilterPipeline(query = "") {
@@ -274,7 +266,7 @@ export default class PresetGrid {
       isMajorityCollapsed,
     );
     this.attachGridItemEvents();
-    this.switchView(readString(STORAGE_KEYS.view, "big", defaultStorage()));
+    this.switchView(this.context.scopes.get("view"));
     this.executeFilterPipeline(this.dom.search.value);
     this.context.syncEditorHighlight();
   }
@@ -459,7 +451,7 @@ export default class PresetGrid {
         this.switchView(/** @type {HTMLElement} */ (btn).dataset.view || "");
     });
 
-    const isGrouped = readBool(STORAGE_KEYS.grouped, true, defaultStorage());
+    const isGrouped = this.context.scopes.get("grouped");
     this.dom.chkGroup.classList.toggle("active", isGrouped);
     this.dom.chkGroup.setAttribute("aria-pressed", String(isGrouped));
     this.dom.grid.classList.toggle("hide-folders", !isGrouped);
@@ -467,7 +459,7 @@ export default class PresetGrid {
 
     this.dom.chkGroup.addEventListener("click", () => {
       const willGroup = !this.dom.chkGroup.classList.contains("active");
-      writeBool(STORAGE_KEYS.grouped, willGroup, defaultStorage());
+      this.context.scopes.set("grouped", willGroup);
       this.dom.chkGroup.classList.toggle("active", willGroup);
       this.dom.chkGroup.setAttribute("aria-pressed", String(willGroup));
       this.dom.grid.classList.toggle("hide-folders", !willGroup);
@@ -477,17 +469,13 @@ export default class PresetGrid {
 
     const hideBtn = this.dom.btnHideHidden;
     if (hideBtn) {
-      const isShowActive = readBool(
-        STORAGE_KEYS.showHidden,
-        false,
-        defaultStorage(),
-      );
+      const isShowActive = this.context.scopes.get("showHidden");
       hideBtn.classList.toggle("active", isShowActive);
       hideBtn.setAttribute("aria-pressed", String(isShowActive));
 
       hideBtn.addEventListener("click", () => {
         const willShow = !hideBtn.classList.contains("active");
-        writeBool(STORAGE_KEYS.showHidden, willShow, defaultStorage());
+        this.context.scopes.set("showHidden", willShow);
         hideBtn.classList.toggle("active", willShow);
         hideBtn.setAttribute("aria-pressed", String(willShow));
         this.executeFilterPipeline(this.dom.search.value);
