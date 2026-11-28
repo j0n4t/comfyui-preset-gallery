@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import PresetBasketTabs from "../../web/PresetBasketTabs.js";
 import RollManager from "../../web/RollManager.js";
+import { createGalleryScopes } from "../../web/GalleryScopes.js";
 
 // The tab state that used to live inside PresetBasket: which tabs exist, which
 // one is active, the snapshot each holds and the one storage key they live
@@ -28,8 +29,11 @@ function fakeStorage(
   };
 }
 
+const SCOPED_KEY = "pg:v2:node:pg_test";
+
 function makeEnv({
   storage = fakeStorage(),
+  nodeId = "pg_test",
   selection = [] as string[],
   pins = [] as string[],
   settings = null as {
@@ -42,6 +46,7 @@ function makeEnv({
   } | null,
 }: {
   storage?: ReturnType<typeof fakeStorage>;
+  nodeId?: string;
   selection?: string[];
   pins?: string[];
   settings?: {
@@ -83,12 +88,13 @@ function makeEnv({
     },
   };
 
-  const tabs = new PresetBasketTabs(context as unknown as GalleryContext, {
-    storage,
-  });
+  const scopes = createGalleryScopes({ nodeId, storage });
+  (context as { scopes?: GalleryScopes }).scopes = scopes;
+  const tabs = new PresetBasketTabs(context as unknown as GalleryContext);
   return {
     tabs,
     storage,
+    scopes,
     calls,
     pinned,
     rollManager,
@@ -100,7 +106,7 @@ function makeEnv({
 }
 
 const savedPayload = (tabs: BasketTab[], activeTabId: string) =>
-  JSON.stringify({ tabs, activeTabId });
+  JSON.stringify({ basketTabs: { tabs, activeTabId } });
 
 const tab = (
   id: string,
@@ -132,16 +138,16 @@ test("load starts one tab from the live selection and persists it", () => {
   assert.equal(env.tabs.activeTabId, env.tabs.tabs[0].id);
 
   const saved = JSON.parse(
-    env.storage._map.get("comfy_preset_gallery_basket_tabs")!,
+    env.storage._map.get(SCOPED_KEY)!,
   );
-  assert.equal(saved.activeTabId, env.tabs.activeTabId);
-  assert.equal(saved.tabs.length, 1);
+  assert.equal(saved.basketTabs.activeTabId, env.tabs.activeTabId);
+  assert.equal(saved.basketTabs.tabs.length, 1);
 });
 
 test("load restores the saved tabs and installs only the saved active one", () => {
   const env = makeEnv({
     storage: fakeStorage({
-      comfy_preset_gallery_basket_tabs: savedPayload(
+      [SCOPED_KEY]: savedPayload(
         [
           tab("t1", ["faces/portrait"], ["faces/portrait"]),
           tab("t2", ["faces/macro"]),
@@ -171,7 +177,7 @@ test("load restores the saved tabs and installs only the saved active one", () =
 test("load falls back to the first tab when the saved active id is gone", () => {
   const env = makeEnv({
     storage: fakeStorage({
-      comfy_preset_gallery_basket_tabs: savedPayload(
+      [SCOPED_KEY]: savedPayload(
         [tab("t1", ["faces/portrait"])],
         "missing",
       ),
@@ -185,7 +191,7 @@ test("load falls back to the first tab when the saved active id is gone", () => 
 
 test("load survives a malformed payload by starting a default tab", () => {
   const env = makeEnv({
-    storage: fakeStorage({ comfy_preset_gallery_basket_tabs: "{not json" }),
+    storage: fakeStorage({ [SCOPED_KEY]: "{not json" }),
   });
 
   assert.equal(env.tabs.load(), false);
@@ -195,10 +201,32 @@ test("load survives a malformed payload by starting a default tab", () => {
 
 test("load with no storage still works", () => {
   const env = makeEnv();
-  env.tabs.storage = null;
+  env.tabs.context.scopes = createGalleryScopes({
+    nodeId: "pg_test",
+    storage: null,
+  });
 
   assert.equal(env.tabs.load(), false);
   assert.equal(env.tabs.tabs.length, 1);
+});
+
+test("two node owners keep separate tab lists in shared storage", () => {
+  const storage = fakeStorage();
+  const a = makeEnv({ storage });
+  const b = makeEnv({ storage, nodeId: "pg_other" });
+  a.tabs.load();
+  a.tabs.create({ chips: ["faces/portrait"], title: "Only A" });
+  b.tabs.load();
+
+  assert.equal(b.tabs.tabs.length, 1, "the other node keeps its own Basket");
+  assert.equal(b.tabs.active()?.title, "Basket");
+  assert.deepEqual(
+    b.calls.restoreTabSelection,
+    [],
+    "a fresh node starts from its own selection without restoring the other",
+  );
+  assert.ok(storage._map.get("pg:v2:node:pg_test"));
+  assert.ok(storage._map.get("pg:v2:node:pg_other"));
 });
 
 // --- switching ---
@@ -206,7 +234,7 @@ test("load with no storage still works", () => {
 test("switchTo snapshots the outgoing tab, installs the incoming one and persists once", () => {
   const env = makeEnv({
     storage: fakeStorage({
-      comfy_preset_gallery_basket_tabs: savedPayload(
+      [SCOPED_KEY]: savedPayload(
         [tab("t1"), tab("t2", ["faces/macro"])],
         "t1",
       ),
@@ -238,7 +266,7 @@ test("switchTo snapshots the outgoing tab, installs the incoming one and persist
 test("switchTo refuses the active tab and unknown ids", () => {
   const env = makeEnv({
     storage: fakeStorage({
-      comfy_preset_gallery_basket_tabs: savedPayload([tab("t1")], "t1"),
+      [SCOPED_KEY]: savedPayload([tab("t1")], "t1"),
     }),
   });
   env.tabs.load();
@@ -255,7 +283,7 @@ test("switchTo refuses the active tab and unknown ids", () => {
 test("isActive and find read the current tab list", () => {
   const env = makeEnv({
     storage: fakeStorage({
-      comfy_preset_gallery_basket_tabs: savedPayload(
+      [SCOPED_KEY]: savedPayload(
         [tab("t1"), tab("t2")],
         "t1",
       ),
@@ -346,7 +374,7 @@ test("remove refuses the last tab and unknown ids", () => {
 test("removing the active tab falls back to its neighbour and restores it", () => {
   const env = makeEnv({
     storage: fakeStorage({
-      comfy_preset_gallery_basket_tabs: savedPayload(
+      [SCOPED_KEY]: savedPayload(
         [
           tab("t1", ["faces/portrait"]),
           tab("t2", ["faces/macro"]),
@@ -371,7 +399,7 @@ test("removing the active tab falls back to its neighbour and restores it", () =
 test("removing an inactive tab leaves the active one alone", () => {
   const env = makeEnv({
     storage: fakeStorage({
-      comfy_preset_gallery_basket_tabs: savedPayload(
+      [SCOPED_KEY]: savedPayload(
         [tab("t1", ["faces/portrait"]), tab("t2")],
         "t1",
       ),
@@ -396,7 +424,7 @@ test("removing an inactive tab leaves the active one alone", () => {
 test("move reorders the list, persists once and writes no widget value", () => {
   const env = makeEnv({
     storage: fakeStorage({
-      comfy_preset_gallery_basket_tabs: savedPayload(
+      [SCOPED_KEY]: savedPayload(
         [
           tab("t1", ["faces/portrait"]),
           tab("t2", ["faces/macro"]),
@@ -433,7 +461,7 @@ test("move reorders the list, persists once and writes no widget value", () => {
 test("moving the active tab keeps it active and its basket installed", () => {
   const env = makeEnv({
     storage: fakeStorage({
-      comfy_preset_gallery_basket_tabs: savedPayload(
+      [SCOPED_KEY]: savedPayload(
         [tab("t1", ["faces/portrait"]), tab("t2", ["faces/macro"])],
         "t1",
       ),
@@ -455,7 +483,7 @@ test("moving the active tab keeps it active and its basket installed", () => {
 test("move clamps at both ends", () => {
   const env = makeEnv({
     storage: fakeStorage({
-      comfy_preset_gallery_basket_tabs: savedPayload(
+      [SCOPED_KEY]: savedPayload(
         [tab("t1"), tab("t2"), tab("t3")],
         "t1",
       ),
@@ -508,7 +536,7 @@ test("appendChips writes the active tab's selection through the app", () => {
 test("appendChips to an inactive tab only touches its snapshot", () => {
   const env = makeEnv({
     storage: fakeStorage({
-      comfy_preset_gallery_basket_tabs: savedPayload(
+      [SCOPED_KEY]: savedPayload(
         [tab("t1", ["faces/portrait"]), tab("t2")],
         "t1",
       ),
@@ -539,9 +567,9 @@ test("rename renames the active tab and persists it", () => {
   assert.equal(env.tabs.active()?.title, "Moodboard");
 
   const saved = JSON.parse(
-    env.storage._map.get("comfy_preset_gallery_basket_tabs")!,
+    env.storage._map.get(SCOPED_KEY)!,
   );
-  assert.equal(saved.tabs[0].title, "Moodboard");
+  assert.equal(saved.basketTabs.tabs[0].title, "Moodboard");
 });
 
 test("insertMany accepts arrays and comma separated strings without switching", () => {
@@ -603,9 +631,9 @@ test("snapshotList records the selection the basket rendered and persists", () =
 
   assert.deepEqual(env.tabs.tabs[0].basket, ["faces/macro"]);
   const saved = JSON.parse(
-    env.storage._map.get("comfy_preset_gallery_basket_tabs")!,
+    env.storage._map.get(SCOPED_KEY)!,
   );
-  assert.deepEqual(saved.tabs[0].basket, ["faces/macro"]);
+  assert.deepEqual(saved.basketTabs.tabs[0].basket, ["faces/macro"]);
 });
 
 // --- per-tab rolling options ---

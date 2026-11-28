@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import PresetSession from "../../web/PresetSession.js";
+import { createGalleryScopes } from "../../web/GalleryScopes.js";
 
 // These exercise the logic that used to live on PresetGalleryApp and had no
 // test at all: the dice algorithm, seed-change detection, pin pruning and the
@@ -208,9 +209,9 @@ test("prunePins: persists the surviving pins", () => {
   const session = makeSession({ storage, nodeId: 3 });
   session.pinnedChips = new Set(["Faces/Portrait", "Animals/Cat"]);
   session.prunePins(["Animals/Cat"]);
-  assert.equal(
-    storage._map.get("j0n4t-pg-pins-3"),
-    JSON.stringify(["Animals/Cat"]),
+  assert.deepEqual(
+    JSON.parse(storage._map.get("pg:v2:node:3")!).pins,
+    ["Animals/Cat"],
   );
 });
 
@@ -229,15 +230,27 @@ test("pins are scoped per node and restored from storage", () => {
   assert.deepEqual([...otherNode.pinnedChips], []);
 });
 
+test("pins use the gallery's scopes when one is injected", () => {
+  const storage = fakeStorage({
+    "j0n4t-pg-pins-1": JSON.stringify(["legacy"]),
+  });
+  const scopes = createGalleryScopes({ nodeId: "stable-1", storage });
+  const session = new PresetSession({ storage, scopes });
+  assert.deepEqual([...session.pinnedChips], [], "the legacy key is ignored");
+  session.pinnedChips = new Set(["Faces/Portrait"]);
+  session.savePins();
+  assert.deepEqual(scopes.get("pins"), ["Faces/Portrait"]);
+});
+
 test("transferPin: moves a pin and persists, ignores unpinned values", () => {
   const storage = fakeStorage();
   const session = makeSession({ storage, nodeId: 5 });
   session.pinnedChips = new Set(["Faces/Portrait"]);
   session.transferPin("Faces/Portrait", "Faces/Renamed");
   assert.deepEqual([...session.pinnedChips], ["Faces/Renamed"]);
-  assert.equal(
-    storage._map.get("j0n4t-pg-pins-5"),
-    JSON.stringify(["Faces/Renamed"]),
+  assert.deepEqual(
+    JSON.parse(storage._map.get("pg:v2:node:5")!).pins,
+    ["Faces/Renamed"],
   );
 
   session.transferPin("Scenery/Hills", "Scenery/Other");
@@ -756,7 +769,7 @@ for (const bad of BAD_VALUES) {
     let session;
     try {
       session = makeSession({
-        storage: fakeStorage({ "j0n4t-pg-pins-global": bad }),
+        storage: fakeStorage({ "pg:v2:node:global": `{"pins": ${bad}}` }),
       });
     } catch (error) {
       assert.fail(
@@ -819,7 +832,7 @@ test("a good folder list round-trips through the session", () => {
 // --- the default storage is the ambient localStorage ------------------------
 //
 // PresetGalleryApp constructs the session with no `storage` at all
-// (`new PresetSession({ nodeId })`), so the default is the whole persistence
+// (the session gets its scopes from the app), so the default is the whole persistence
 // path. Every other test here injects a fake, which is why a regression that
 // made `storage` default to undefined - silently stopping every write - passed
 // the whole suite. This pins the default instead.
@@ -845,7 +858,7 @@ test("a session constructed with no storage uses the ambient localStorage", () =
 
   session.savePins();
   session.setCollapsedFolders(["Faces"]);
-  assert.equal(map.get("j0n4t-pg-pins-defaulted"), "[]");
+  assert.deepEqual(JSON.parse(map.get("pg:v2:node:defaulted")!).pins, []);
   assert.equal(map.get("pg_collapsed_folders_list"), '["Faces"]');
 });
 

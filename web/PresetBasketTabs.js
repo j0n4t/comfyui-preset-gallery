@@ -1,6 +1,6 @@
 /**
  * The Basket's tab state: which tabs exist, which one is active, the snapshot
- * each one holds, and the one storage key they live under.
+ * each one holds, and the node-scoped value they live under.
  *
  * No DOM, no rendering: the Basket draws the sidebar and forwards user actions
  * here. A tab is `{id, title, basket, pins, rolls, dice}` - the selection it
@@ -8,22 +8,10 @@
  * options that went with it - and installing one is the app's
  * `restoreTabSelection`, the same transition a user edit goes through.
  */
-import {
-  STORAGE_KEYS,
-  defaultStorage,
-  readJson,
-  writeJson,
-} from "./GalleryStorage.js";
-
 export default class PresetBasketTabs {
-  /**
-   * @param {GalleryContext} context
-   * @param {{ storage?: Storage | null }} [options]
-   */
-  constructor(context, { storage } = {}) {
+  /** @param {GalleryContext} context */
+  constructor(context) {
     this.context = context;
-    /** @type {Storage | null} */
-    this.storage = storage === undefined ? defaultStorage() : storage;
     /** @type {BasketTab[]} */
     this.tabs = [];
     /** @type {string | null} */
@@ -64,7 +52,7 @@ export default class PresetBasketTabs {
 
   /** @returns {{ tabs: BasketTab[], activeTabId: string } | null} */
   read() {
-    const parsed = readJson(STORAGE_KEYS.basketTabs, null, this.storage);
+    const parsed = this.context.scopes.get("basketTabs");
     if (!parsed) return null;
     if (!Array.isArray(parsed.tabs) || parsed.tabs.length === 0) return null;
     return {
@@ -80,11 +68,10 @@ export default class PresetBasketTabs {
   }
 
   persist() {
-    writeJson(
-      STORAGE_KEYS.basketTabs,
-      { tabs: this.tabs, activeTabId: this.activeTabId },
-      this.storage,
-    );
+    this.context.scopes.set("basketTabs", {
+      tabs: this.tabs,
+      activeTabId: this.activeTabId,
+    });
   }
 
   /** @returns {BasketTab | null} */

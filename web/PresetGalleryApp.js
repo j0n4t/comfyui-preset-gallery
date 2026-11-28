@@ -135,7 +135,7 @@ export default class PresetGalleryApp {
     // The id lives on the node so two open workflows cannot share a basket.
     this.nodeId = options.nodeId || ensureNodeId(node);
     this.scopes = createGalleryScopes({ nodeId: this.nodeId });
-    this.session = new PresetSession({ nodeId: node?.id || "global" });
+    this.session = new PresetSession({ scopes: this.scopes });
     // True while an automatic roll is waiting on its delay. See
     // scheduleAutomaticRoll: one queue press schedules one roll, however many
     // times the host serializes the prompt.

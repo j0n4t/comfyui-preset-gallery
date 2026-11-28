@@ -1001,6 +1001,32 @@ MUTATIONS = [
      '    ? value.filter((item) => typeof item === "string")',
      "    ? value",
      "tests/unit/gallery_scopes.test.ts"),
+    # Basket state now lives on the node's scoped boundary. Reading the legacy
+    # key (or dropping the write) puts every open workflow back on one basket.
+    ("web/PresetBasketTabs.js",
+     '    const parsed = this.context.scopes.get("basketTabs");',
+     "    const parsed = null;",
+     "tests/unit/preset_basket_tabs.test.ts"),
+    ("web/PresetBasketTabs.js",
+     "    this.context.scopes.set(\"basketTabs\", {\n      tabs: this.tabs,\n      activeTabId: this.activeTabId,\n    });",
+     "    this.context.scopes.set(\"basketTabs\", {\n      tabs: [],\n      activeTabId: this.activeTabId,\n    });",
+     "tests/unit/preset_basket_tabs.test.ts"),
+    ("web/PresetBasket.js",
+     '    dom.chkBasketRaw.checked = this.context.scopes.get("rawBasket") === true;',
+     "    dom.chkBasketRaw.checked = false;",
+     "tests/unit/preset_basket.test.ts"),
+    ("web/PresetBasket.js",
+     '      this.context.scopes.set("rawBasket", dom.chkBasketRaw.checked);',
+     "      // the raw preference is not persisted",
+     "tests/unit/preset_basket.test.ts"),
+    ("web/PresetSession.js",
+     '    this.pinnedChips = new Set(this.scopes.get("pins"));',
+     "    this.pinnedChips = new Set();",
+     "tests/unit/preset_session.test.ts"),
+    ("web/PresetSession.js",
+     '      this.scopes.set("pins", Array.from(this.pinnedChips));',
+     "      // pins are not persisted",
+     "tests/unit/preset_session.test.ts"),
 ]
 
 

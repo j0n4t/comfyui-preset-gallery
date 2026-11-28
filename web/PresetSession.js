@@ -1,6 +1,7 @@
 import RollManager from "./RollManager.js";
 import PresetLogic from "./PresetLogic.js";
 import { STORAGE_KEYS, defaultStorage, readIdList } from "./GalleryStorage.js";
+import { createGalleryScopes } from "./GalleryScopes.js";
 import PresetDisplay from "./PresetDisplay.js";
 
 /**
@@ -25,12 +26,13 @@ import PresetDisplay from "./PresetDisplay.js";
  */
 export default class PresetSession {
   /**
-   * @param {{ storage?: Storage | null, rng?: () => number, nodeId?: string | number | undefined }} [options]
+   * @param {{ storage?: Storage | null, rng?: () => number, nodeId?: string | number | undefined, scopes?: GalleryScopes }} [options]
    */
   constructor({
     storage = defaultStorage(),
     rng = Math.random,
     nodeId = "global",
+    scopes,
   } = {}) {
     /** @type {Storage | null} */
     this.storage = storage;
@@ -50,12 +52,11 @@ export default class PresetSession {
     this.keyOwners = new Map();
     /** @type {Set<string>} plain keys claimed by more than one library */
     this.duplicateKeys = new Set();
-    // The key carries the node id, and the value is a JSON array of the
-    // joined chip strings. A corrupt or wrong-typed value reads as no pins
-    // rather than throwing out of the constructor.
-    this.pinKey = STORAGE_KEYS.pins(nodeId);
+    // Production passes the gallery's node-scoped boundary. The node id is
+    // kept for tests that construct a session in isolation.
+    this.scopes = scopes || createGalleryScopes({ nodeId: String(nodeId), storage });
     /** @type {Set<string>} */
-    this.pinnedChips = new Set(readIdList(this.pinKey, this.storage));
+    this.pinnedChips = new Set(this.scopes.get("pins"));
     this.rollManager = new RollManager();
     /** @type {Record<string, any> | null} */
     this.lastSeeds = null;
@@ -203,10 +204,7 @@ export default class PresetSession {
 
   savePins() {
     try {
-      this.storage?.setItem(
-        this.pinKey,
-        JSON.stringify(Array.from(this.pinnedChips)),
-      );
+      this.scopes.set("pins", Array.from(this.pinnedChips));
     } catch (e) {
       console.warn("Could not save pinned chips", e);
     }

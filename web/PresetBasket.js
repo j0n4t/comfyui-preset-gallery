@@ -9,12 +9,6 @@ import ChipProjection from "./ChipProjection.js";
 import RawTextareaManager from "./RawTextareaManager.js";
 import RollManager from "./RollManager.js";
 import YAMLUtils from "./YAMLUtils.js";
-import {
-  STORAGE_KEYS,
-  defaultStorage,
-  readBool,
-  writeBool,
-} from "./GalleryStorage.js";
 import PresetDisplay from "./PresetDisplay.js";
 
 /**
@@ -1076,18 +1070,10 @@ export default class PresetBasket {
     );
     this.selection.updateActionButtons();
 
-    dom.chkBasketRaw.checked = readBool(
-      STORAGE_KEYS.rawBasket,
-      false,
-      defaultStorage(),
-    );
+    dom.chkBasketRaw.checked = this.context.scopes.get("rawBasket") === true;
     dom.basketContainer.classList.toggle("raw-mode", dom.chkBasketRaw.checked);
     dom.chkBasketRaw.addEventListener("change", () => {
-      writeBool(
-        STORAGE_KEYS.rawBasket,
-        dom.chkBasketRaw.checked,
-        defaultStorage(),
-      );
+      this.context.scopes.set("rawBasket", dom.chkBasketRaw.checked);
       dom.basketContainer.classList.toggle(
         "raw-mode",
         dom.chkBasketRaw.checked,

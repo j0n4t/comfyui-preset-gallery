@@ -645,10 +645,12 @@ test.describe("basket", () => {
     await expect(chips(page)).toHaveCount(1);
 
     const pins = await page.evaluate(() => {
-      const saved = JSON.parse(
-        localStorage.getItem("comfy_preset_gallery_basket_tabs") ?? "{}",
-      );
-      return saved.tabs?.[0]?.pins ?? null;
+      const host = window as unknown as {
+        __pgNode?: { properties?: Record<string, string> };
+      };
+      const id = host.__pgNode?.properties?.pgInstanceId;
+      const saved = JSON.parse(localStorage.getItem(`pg:v2:node:${id}`) ?? "{}");
+      return saved.basketTabs?.tabs?.[0]?.pins ?? null;
     });
     expect(pins).toEqual([]);
   });
@@ -1306,12 +1308,16 @@ test.describe("persistence", () => {
     await modal.locator('button[data-index="0"]').click();
 
     // ...and both tabs carry what they remembered.
-    const saved = await page.evaluate(
-      () =>
-        JSON.parse(
-          localStorage.getItem("comfy_preset_gallery_basket_tabs") ?? "{}",
-        ) as { tabs?: Array<{ dice?: unknown }> },
-    );
+    const saved = await page.evaluate(() => {
+      const host = window as unknown as {
+        __pgNode?: { properties?: Record<string, string> };
+      };
+      const id = host.__pgNode?.properties?.pgInstanceId;
+      const blob = JSON.parse(
+        localStorage.getItem(`pg:v2:node:${id}`) ?? "{}",
+      );
+      return blob.basketTabs as { tabs?: Array<{ dice?: unknown }> };
+    });
     expect(saved.tabs?.[0]?.dice).toEqual({
       behavior: "overwrite",
       onGeneration: false,

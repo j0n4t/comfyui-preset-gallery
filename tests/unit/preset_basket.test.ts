@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import "./dom-harness.ts";
 import PresetBasket from "../../web/PresetBasket.js";
 import RollManager from "../../web/RollManager.js";
+import { createGalleryScopes } from "../../web/GalleryScopes.js";
 
 // PresetBasket is the largest module (2168 lines). This suite covers the
 // state that matters without the ComfyUI host: tab state and persistence,
@@ -87,6 +88,7 @@ function makeBasketEnv() {
 
   const context = {
     cache: CACHE,
+    scopes: createGalleryScopes({ nodeId: "pg_basket" }),
     pinnedChips: pinned,
     rollManager: new RollManager(),
     dom: {
@@ -265,6 +267,20 @@ beforeEach(() => {
   fakeStorage();
 });
 
+test("raw mode reads and writes the node-scoped value", () => {
+  fakeStorage({ "pg:v2:node:pg_basket": JSON.stringify({ rawBasket: true }) });
+  const env = makeBasketEnv();
+  new PresetBasket(env.container, env.basket, env.textarea, env.context);
+
+  assert.equal(env.context.dom.chkBasketRaw.checked, true);
+  env.context.dom.chkBasketRaw.checked = false;
+  env.context.dom.chkBasketRaw.dispatchEvent(
+    new Event("change", { bubbles: true }),
+  );
+  const saved = JSON.parse(localStorage.getItem("pg:v2:node:pg_basket")!);
+  assert.equal(saved.rawBasket, false);
+});
+
 // --- construction and tabs ---
 
 test("the constructor builds the sidebar and a default tab", () => {
@@ -281,14 +297,14 @@ test("the constructor builds the sidebar and a default tab", () => {
 
 test("tab items show the title's initials and carry the full title as their name", () => {
   fakeStorage({
-    comfy_preset_gallery_basket_tabs: JSON.stringify({
+    "pg:v2:node:pg_basket": JSON.stringify({ basketTabs: {
       tabs: [
         { id: "t1", title: "Basket 2", basket: [], pins: [], rolls: {} },
         { id: "t2", title: "Portrait Set", basket: [], pins: [], rolls: {} },
         { id: "t3", title: "", basket: [], pins: [], rolls: {} },
       ],
       activeTabId: "t1",
-    }),
+    } }),
   });
   const env = makeBasketEnv();
   const basket = new PresetBasket(
@@ -312,7 +328,7 @@ test("tab items show the title's initials and carry the full title as their name
 
 test("initTabs restores saved tabs and their widget/pin state", () => {
   fakeStorage({
-    comfy_preset_gallery_basket_tabs: JSON.stringify({
+    "pg:v2:node:pg_basket": JSON.stringify({ basketTabs: {
       tabs: [
         {
           id: "t1",
@@ -324,7 +340,7 @@ test("initTabs restores saved tabs and their widget/pin state", () => {
         { id: "t2", title: "Two", basket: [], pins: [], rolls: {} },
       ],
       activeTabId: "t2",
-    }),
+    } }),
   });
   const env = makeBasketEnv();
   const basket = new PresetBasket(
@@ -352,21 +368,20 @@ test("persistTabs writes the active tab id", () => {
   const { basket } = makeBasket();
   basket.render(["faces/portrait"]);
 
-  const saved = JSON.parse(map.get("comfy_preset_gallery_basket_tabs")!) as {
-    tabs: unknown[];
-    activeTabId: string;
+  const saved = JSON.parse(map.get("pg:v2:node:pg_basket")!) as {
+    basketTabs: { tabs: unknown[]; activeTabId: string };
   };
   assert.equal(
-    saved.activeTabId,
+    saved.basketTabs.activeTabId,
     basket.tabState.activeTabId,
     "the persisted payload carries the active tab",
   );
-  assert.equal(saved.tabs.length, 1);
+  assert.equal(saved.basketTabs.tabs.length, 1);
 });
 
 test("switchTab moves to another tab and renders its basket", () => {
   fakeStorage({
-    comfy_preset_gallery_basket_tabs: JSON.stringify({
+    "pg:v2:node:pg_basket": JSON.stringify({ basketTabs: {
       tabs: [
         {
           id: "t1",
@@ -378,7 +393,7 @@ test("switchTab moves to another tab and renders its basket", () => {
         { id: "t2", title: "Two", basket: [], pins: [], rolls: {} },
       ],
       activeTabId: "t1",
-    }),
+    } }),
   });
   const { basket } = makeRenderingBasket();
 
@@ -393,7 +408,7 @@ test("switchTab moves to another tab and renders its basket", () => {
 
 test("switchTab renders the restored tab once", () => {
   fakeStorage({
-    comfy_preset_gallery_basket_tabs: JSON.stringify({
+    "pg:v2:node:pg_basket": JSON.stringify({ basketTabs: {
       tabs: [
         {
           id: "t1",
@@ -411,7 +426,7 @@ test("switchTab renders the restored tab once", () => {
         },
       ],
       activeTabId: "t1",
-    }),
+    } }),
   });
   const { basket } = makeRenderingBasket();
   const targetId = basket.tabState.tabs[1].id;
@@ -888,7 +903,7 @@ function tabList(basket: PresetBasket): Element {
 
 function makeTabbedBasket(titles: string[]): PresetBasket {
   fakeStorage({
-    comfy_preset_gallery_basket_tabs: JSON.stringify({
+    "pg:v2:node:pg_basket": JSON.stringify({ basketTabs: {
       tabs: titles.map((title, index) => ({
         id: `t${index + 1}`,
         title,
@@ -897,7 +912,7 @@ function makeTabbedBasket(titles: string[]): PresetBasket {
         rolls: {},
       })),
       activeTabId: "t1",
-    }),
+    } }),
   });
   const env = makeBasketEnv();
   return new PresetBasket(env.container, env.basket, env.textarea, env.context);
