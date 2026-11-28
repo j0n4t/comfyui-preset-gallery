@@ -1678,13 +1678,13 @@ const ExportUtils = {
   },
 
   /**
-   * @param {PresetCache} importedPresets
-   * @param {string} defaultLibraryId the library to preselect
-   * @param {(result: ImportResult) => void} onConfirm
+   * The libraries an import can target. A server with no library list still
+   * has the bundled one, so the picker always has a row to name.
+   * @returns {Promise<Array<{id: string, name: string, default: boolean}>>}
    */
-  async showImportModal(importedPresets, defaultLibraryId, onConfirm) {
+  async fetchImportLibraries() {
     const libraries = await PresetGalleryAPI.fetchLibraries();
-    const availableLibraries = libraries.length
+    return libraries.length
       ? libraries
       : [
           {
@@ -1693,6 +1693,129 @@ const ExportUtils = {
             default: true,
           },
         ];
+  },
+
+  /**
+   * The shell both import dialogs share: a picker whose list scrolls under a
+   * fixed header, the colours checkbox, and a summary before writing.
+   * `summarize` sees every row so it can report the ones it skips too; the
+   * caller's `onConfirm` only receives rows with something checked.
+   * @param {Object} options
+   * @param {string} options.title
+   * @param {string} options.treeLabel
+   * @param {string} options.idPrefix
+   * @param {Array<{sourceId: string, name: string, presets: PresetCache}>} options.rows
+   * @param {Array<{id: string, name: string}>} options.served
+   * @param {Record<string, PresetCache>} options.caches
+   * @param {(rows: ImportWrite[], caches: Record<string, PresetCache>, strategy: string, importColors: boolean) => string[]} options.summarize
+   * @param {(result: ImportResult) => void} options.onConfirm
+   */
+  async showImportDialog({
+    title,
+    treeLabel,
+    idPrefix,
+    rows,
+    served,
+    caches,
+    summarize,
+    onConfirm,
+  }) {
+    // This dialog builds its own overlay rather than going through
+    // ModalUtils.show, so it has to inject the modal stylesheet itself.
+    ModalUtils.injectStyles();
+    const overlay = document.createElement("div");
+    overlay.className = "j0n4t-pg-modal-overlay";
+    const modal = document.createElement("div");
+    modal.className = "j0n4t-pg-modal j0n4t-pg-modal-expand";
+    modal.innerHTML = `
+      <h3>${PresetDOM.escapeHTML(title)}</h3>
+      <div class="j0n4t-pg-modal-field">
+        <label class="j0n4t-pg-checkbox-wrap">
+          <input type="checkbox" id="j0n4t-pg-${idPrefix}-colors" checked />
+          <span><strong>Import Custom Group Colors (__color__)</strong></span>
+        </label>
+      </div>
+      <div class="j0n4t-pg-modal-field j0n4t-pg-modal-tree-field">
+        <label>${PresetDOM.escapeHTML(treeLabel)}</label>
+        <div id="j0n4t-pg-${idPrefix}-tree" class="j0n4t-pg-modal-tree-list"></div>
+      </div>
+      <div class="j0n4t-pg-modal-actions">
+        <button type="button" class="j0n4t-pg-btn" id="j0n4t-pg-${idPrefix}-cancel" style="background:#444;">Cancel</button>
+        <button type="button" class="j0n4t-pg-btn" id="j0n4t-pg-${idPrefix}-confirm" style="background:#007acc;">Import Selected</button>
+      </div>
+    `;
+    overlay.appendChild(modal);
+
+    const picker = ExportUtils.buildLibraryPicker({
+      rows,
+      served,
+      existingCachesById: caches,
+      mode: "import",
+    });
+    const mount = /** @type {HTMLElement | null} */ (
+      modal.querySelector(`#j0n4t-pg-${idPrefix}-tree`)
+    );
+    if (mount) {
+      // One library can hand all the space to its presets. Several need their
+      // own bounded lists and a scrollable stack of rows instead.
+      if (rows.length > 1) {
+        mount.classList.add("j0n4t-pg-modal-tree-rows");
+      }
+      mount.replaceChildren(picker.element);
+    }
+
+    const close = () => overlay.remove();
+    const cancelBtn = /** @type {HTMLButtonElement | null} */ (
+      modal.querySelector(`#j0n4t-pg-${idPrefix}-cancel`)
+    );
+    if (cancelBtn) cancelBtn.addEventListener("click", close);
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) close();
+    });
+
+    const confirmBtn = /** @type {HTMLButtonElement | null} */ (
+      modal.querySelector(`#j0n4t-pg-${idPrefix}-confirm`)
+    );
+    if (confirmBtn) {
+      confirmBtn.addEventListener("click", async () => {
+        const allRows = picker.getRows();
+        const selectedRows = allRows.filter((row) => row.selectedKeys.length);
+        if (!selectedRows.length) {
+          await ModalUtils.alert("Please select at least one preset to import.");
+          return;
+        }
+        const colorsEl = /** @type {HTMLInputElement | null} */ (
+          modal.querySelector(`#j0n4t-pg-${idPrefix}-colors`)
+        );
+        const importColors = colorsEl ? colorsEl.checked : true;
+        const strategy = picker.getStrategy();
+        const summaryLines = summarize(
+          allRows,
+          caches,
+          strategy,
+          importColors,
+        );
+        if (
+          await ModalUtils.confirm(
+            `📊 Import Summary:\n${summaryLines.join("\n")}`,
+          )
+        ) {
+          close();
+          onConfirm({ rows: selectedRows, importColors, strategy });
+        }
+      });
+    }
+
+    document.body.appendChild(overlay);
+  },
+
+  /**
+   * @param {PresetCache} importedPresets
+   * @param {string} defaultLibraryId the library to preselect
+   * @param {(result: ImportResult) => void} onConfirm
+   */
+  async showImportModal(importedPresets, defaultLibraryId, onConfirm) {
+    const availableLibraries = await ExportUtils.fetchImportLibraries();
     const defaultId = availableLibraries.some(
       (library) => library.id === defaultLibraryId,
     )
@@ -1701,36 +1824,10 @@ const ExportUtils = {
     const caches = await PresetGalleryAPI.fetchLibraryCaches(
       availableLibraries.map((library) => library.id),
     );
-    // This dialog builds its own overlay rather than going through
-    // ModalUtils.show, so it has to inject the modal stylesheet itself.
-    ModalUtils.injectStyles();
-    const overlay = document.createElement("div");
-    overlay.className = "j0n4t-pg-modal-overlay";
-
-    const modal = document.createElement("div");
-    modal.className = "j0n4t-pg-modal j0n4t-pg-modal-expand";
-
-    modal.innerHTML = `
-      <h3>📥 Import Presets</h3>
-      <div class="j0n4t-pg-modal-field">
-        <label class="j0n4t-pg-checkbox-wrap">
-          <input type="checkbox" id="j0n4t-pg-imp-colors" checked />
-          <span><strong>Import Custom Group Colors (__color__)</strong></span>
-        </label>
-      </div>
-      <div class="j0n4t-pg-modal-field j0n4t-pg-modal-tree-field">
-        <label>Preview the Libraries to Import</label>
-        <div id="j0n4t-pg-tree-mount" class="j0n4t-pg-modal-tree-list"></div>
-      </div>
-      <div class="j0n4t-pg-modal-actions">
-        <button type="button" class="j0n4t-pg-btn" id="j0n4t-pg-imp-cancel" style="background:#444;">Cancel</button>
-        <button type="button" class="j0n4t-pg-btn" id="j0n4t-pg-imp-confirm" style="background:#007acc;">Import Selected</button>
-      </div>
-    `;
-
-    overlay.appendChild(modal);
-
-    const picker = ExportUtils.buildLibraryPicker({
+    return ExportUtils.showImportDialog({
+      title: "📥 Import Presets",
+      treeLabel: "Preview the Libraries to Import",
+      idPrefix: "imp",
       rows: [
         {
           // a file import has no library of its own, so the row never claims
@@ -1741,62 +1838,16 @@ const ExportUtils = {
         },
       ],
       served: availableLibraries,
-      existingCachesById: caches,
-      mode: "import",
-    });
-    const mount = /** @type {HTMLElement | null} */ (
-      modal.querySelector("#j0n4t-pg-tree-mount")
-    );
-    if (mount) mount.replaceChildren(picker.element);
-
-    const close = () => overlay.remove();
-    const cancelBtn = /** @type {HTMLButtonElement | null} */ (
-      modal.querySelector("#j0n4t-pg-imp-cancel")
-    );
-    if (cancelBtn) cancelBtn.addEventListener("click", close);
-
-    overlay.addEventListener("click", (e) => {
-      if (e.target === overlay) close();
-    });
-
-    const confirmBtn = /** @type {HTMLButtonElement | null} */ (
-      modal.querySelector("#j0n4t-pg-imp-confirm")
-    );
-    if (confirmBtn) {
-      confirmBtn.addEventListener("click", async () => {
-        const rows = picker.getRows().filter((row) => row.selectedKeys.length);
-        if (!rows.length) {
-          await ModalUtils.alert(
-            "Please select at least one preset to import.",
-          );
-          return;
-        }
-        const colorsEl = /** @type {HTMLInputElement | null} */ (
-          modal.querySelector("#j0n4t-pg-imp-colors")
-        );
-        const importColors = colorsEl ? colorsEl.checked : true;
-        const strategy = picker.getStrategy();
-
-        /** @type {string[]} */
-        const summaryLines = ExportUtils.importSummary(
-          rows,
+      caches,
+      summarize: (rows, caches, strategy, importColors) =>
+        ExportUtils.importSummary(
+          rows.filter((row) => row.selectedKeys.length),
           caches,
           strategy,
           importColors,
-        );
-
-        if (
-          await ModalUtils.confirm(
-            `📊 Import Summary:\n${summaryLines.join("\n")}`,
-          )
-        ) {
-          close();
-          onConfirm({ rows, importColors, strategy });
-        }
-      });
-    }
-
-    document.body.appendChild(overlay);
+        ),
+      onConfirm,
+    });
   },
 
   /**
@@ -2087,92 +2138,31 @@ const ExportUtils = {
    * @param {(result: ImportResult) => void} onConfirm
    */
   async showImportBundleModal(bundle, onConfirm) {
-    const libraries = await PresetGalleryAPI.fetchLibraries();
-    const served = libraries.length
-      ? libraries
-      : [
-          {
-            id: PresetGalleryAPI.DEFAULT_LIBRARY_ID,
-            name: PresetGalleryAPI.DEFAULT_LIBRARY_ID,
-            default: true,
-          },
-        ];
+    const served = await ExportUtils.fetchImportLibraries();
     const caches = await PresetGalleryAPI.fetchLibraryCaches(
       served.map((library) => library.id),
     );
-
-    // This dialog builds its own overlay rather than going through
-    // ModalUtils.show, so it has to inject the modal stylesheet itself.
-    ModalUtils.injectStyles();
-    const overlay = document.createElement("div");
-    overlay.className = "j0n4t-pg-modal-overlay";
-    const modal = document.createElement("div");
-    modal.className = "j0n4t-pg-modal j0n4t-pg-modal-expand";
-    modal.innerHTML = `
-      <h3>📥 Import Libraries</h3>
-      <div class="j0n4t-pg-modal-field">
-        <label class="j0n4t-pg-checkbox-wrap">
-          <input type="checkbox" id="j0n4t-pg-bimp-colors" checked />
-          <span><strong>Import Custom Group Colors (__color__)</strong></span>
-        </label>
-      </div>
-      <div class="j0n4t-pg-modal-field">
-        <label>Select Libraries & Presets to Import</label>
-        <div id="j0n4t-pg-bimp-tree" style="max-height: 320px; overflow-y: auto;"></div>
-      </div>
-      <div class="j0n4t-pg-modal-actions">
-        <button type="button" class="j0n4t-pg-btn" id="j0n4t-pg-bimp-cancel" style="background:#444;">Cancel</button>
-        <button type="button" class="j0n4t-pg-btn" id="j0n4t-pg-bimp-confirm" style="background:#007acc;">Import Selected</button>
-      </div>
-    `;
-    overlay.appendChild(modal);
-
-    const picker = ExportUtils.buildLibraryPicker({
+    return ExportUtils.showImportDialog({
+      title: "📥 Import Libraries",
+      treeLabel: "Select Libraries & Presets to Import",
+      idPrefix: "bimp",
       rows: bundle.libraries.map((library) => ({
         sourceId: library.id,
         name: library.id,
         presets: library.presets,
       })),
       served,
-      existingCachesById: caches,
-      mode: "import",
-    });
-    const treeEl = /** @type {HTMLElement | null} */ (
-      modal.querySelector("#j0n4t-pg-bimp-tree")
-    );
-    treeEl?.replaceChildren(picker.element);
-
-    const close = () => overlay.remove();
-    const cancelBtn = /** @type {HTMLButtonElement | null} */ (
-      modal.querySelector("#j0n4t-pg-bimp-cancel")
-    );
-    if (cancelBtn) cancelBtn.addEventListener("click", close);
-
-    overlay.addEventListener("click", (e) => {
-      if (e.target === overlay) close();
-    });
-
-    const confirmBtn = /** @type {HTMLButtonElement | null} */ (
-      modal.querySelector("#j0n4t-pg-bimp-confirm")
-    );
-    if (confirmBtn) {
-      confirmBtn.addEventListener("click", async () => {
-        const colorsEl = /** @type {HTMLInputElement | null} */ (
-          modal.querySelector("#j0n4t-pg-bimp-colors")
-        );
-        const importColors = colorsEl ? colorsEl.checked : true;
-        const strategy = picker.getStrategy();
-
+      caches,
+      summarize: (rows, caches, strategy, importColors) => {
         /** @type {string[]} */
-        const summaryLines = [];
+        const lines = [];
         /** @type {string[]} */
         const empty = [];
         /** @type {string[]} */
         const skipped = [];
         /** @type {ImportWrite[]} */
-        const rows = [];
-
-        for (const row of picker.getRows()) {
+        const selected = [];
+        for (const row of rows) {
           if (!row.count) {
             empty.push(row.name);
             continue;
@@ -2181,38 +2171,23 @@ const ExportUtils = {
             skipped.push(row.name);
             continue;
           }
-          rows.push(row);
+          selected.push(row);
         }
-
-        summaryLines.push(
-          ...ExportUtils.importSummary(rows, caches, strategy, importColors),
+        lines.push(
+          ...ExportUtils.importSummary(selected, caches, strategy, importColors),
         );
         if (empty.length) {
-          summaryLines.push(`• Empty, not written: ${empty.join(", ")}`);
+          lines.push(`• Empty, not written: ${empty.join(", ")}`);
         }
         if (skipped.length) {
-          summaryLines.push(
+          lines.push(
             `• Nothing selected, not written: ${skipped.join(", ")}`,
           );
         }
-
-        if (!rows.length) {
-          await ModalUtils.alert("Please select at least one preset to import.");
-          return;
-        }
-
-        if (
-          await ModalUtils.confirm(
-            `📊 Import Summary:\n${summaryLines.join("\n")}`,
-          )
-        ) {
-          close();
-          onConfirm({ rows, importColors, strategy });
-        }
-      });
-    }
-
-    document.body.appendChild(overlay);
+        return lines;
+      },
+      onConfirm,
+    });
   },
 
   /**

@@ -327,10 +327,14 @@ test("import modal compares against the row's library", async () => {
       },
     );
 
-    const mount = document.querySelector("#j0n4t-pg-tree-mount");
+    const mount = document.querySelector("#j0n4t-pg-imp-tree");
     assert.ok(
       mount?.classList.contains("j0n4t-pg-modal-tree-list"),
       "the import dialog caps the picker inside the modal",
+    );
+    assert.ok(
+      !mount?.classList.contains("j0n4t-pg-modal-tree-rows"),
+      "a single library gives all the space to its own preset list",
     );
     assert.ok(
       mount

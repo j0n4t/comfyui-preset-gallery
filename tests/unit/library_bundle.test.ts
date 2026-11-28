@@ -246,6 +246,7 @@ function stubBundleImport(options: StubOptions) {
   const originalConfirm = ModalUtils.confirm;
 
   const writes: SavedWrite[] = [];
+  const summaries: string[] = [];
   win.JSZip = { loadAsync: async () => fakeZip(options.entries) };
   PresetGalleryAPI.fetchLibraries = async () => options.libraries;
   PresetGalleryAPI.fetchLibraryCaches = async () =>
@@ -255,10 +256,14 @@ function stubBundleImport(options: StubOptions) {
     writes.push({ libraryId, presets });
     return { success: true };
   };
-  ModalUtils.confirm = async () => true;
+  ModalUtils.confirm = async (message) => {
+    summaries.push(message);
+    return true;
+  };
 
   return {
     writes,
+    summaries,
     restore: () => {
       win.JSZip = originalJSZip;
       PresetGalleryAPI.fetchLibraries = originalFetchLibraries;
@@ -410,6 +415,23 @@ test("a bundle dialog imports only the presets checked in its tree", async () =>
       3,
       "the dialog lists every preset of every library",
     );
+    const tree = document.querySelector("#j0n4t-pg-bimp-tree");
+    assert.ok(
+      tree?.classList.contains("j0n4t-pg-modal-tree-list"),
+      "the bundle dialog caps the picker inside the modal",
+    );
+    assert.ok(
+      tree?.classList.contains("j0n4t-pg-modal-tree-rows"),
+      "several libraries get their own bounded lists in a scrolling stack",
+    );
+    assert.ok(
+      tree
+        ?.querySelector(".j0n4t-pg-picker-items")
+        ?.previousElementSibling?.classList.contains(
+          "j0n4t-pg-tree-group-header",
+        ),
+      "each library header sits above its scrolling preset list",
+    );
     for (const box of boxes) {
       if (box.value === "faces/portrait") continue;
       box.checked = false;
@@ -420,6 +442,11 @@ test("a bundle dialog imports only the presets checked in its tree", async () =>
 
     const result = await promise;
     assert.equal(result.success, true);
+    assert.match(
+      stub.summaries[0],
+      /Nothing selected, not written: styles/,
+      "the summary says which library was left out",
+    );
     assert.equal(
       stub.writes.length,
       1,

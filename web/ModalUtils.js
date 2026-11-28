@@ -19,6 +19,11 @@ export default class ModalUtils {
     .j0n4t-pg-modal-tree-list > .j0n4t-pg-selector-container { flex: 1 1 auto; min-height: 0; }
     .j0n4t-pg-modal-tree-list .j0n4t-pg-bundle-group { flex: 1 1 auto; min-height: 0; }
     .j0n4t-pg-modal-tree-list .j0n4t-pg-picker-items { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+    .j0n4t-pg-modal-tree-rows { overflow-y: auto; }
+    .j0n4t-pg-modal-tree-rows > .j0n4t-pg-selector-container { flex: none; }
+    .j0n4t-pg-modal-tree-rows .j0n4t-pg-selector-controls { position: sticky; top: 0; z-index: 1; background: #141414; }
+    .j0n4t-pg-modal-tree-rows .j0n4t-pg-bundle-group { flex: none; }
+    .j0n4t-pg-modal-tree-rows .j0n4t-pg-picker-items { flex: none; max-height: 180px; }
     .j0n4t-pg-modal.j0n4t-pg-modal-expand { width: 520px; max-width: 90vw; }
     .j0n4t-pg-modal h3 { margin: 0; font-size: 13px; font-weight: bold; color: #fff; display: flex; align-items: center; gap: 6px; }
     .j0n4t-pg-modal-row { display: flex; gap: 10px; width: 100%; }
