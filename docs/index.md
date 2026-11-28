@@ -1,3 +1,5 @@
-# About this folder
+# Docs
 
-Some ai-generated notes about the features on this extension.
+Architecture notes for the gallery. `PresetGalleryApp.md` covers component
+wiring; `GalleryStorage.md` covers persistence. The remaining files describe
+individual modules. Behaviour is covered by the tests, not repeated here.
