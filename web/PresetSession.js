@@ -1,6 +1,6 @@
 import RollManager from "./RollManager.js";
 import PresetLogic from "./PresetLogic.js";
-import { STORAGE_KEYS, defaultStorage, readIdList } from "./GalleryStorage.js";
+import { defaultStorage } from "./GalleryStorage.js";
 import { createGalleryScopes } from "./GalleryScopes.js";
 import PresetDisplay from "./PresetDisplay.js";
 
@@ -250,25 +250,22 @@ export default class PresetSession {
 
   /** @returns {string[]} */
   getCollapsedFolders() {
-    return readIdList(STORAGE_KEYS.collapsedFolders, this.storage);
+    return this.scopes.get("collapsedFolders");
   }
 
   /** @param {string[]} list */
   setCollapsedFolders(list) {
-    this.storage?.setItem(STORAGE_KEYS.collapsedFolders, JSON.stringify(list));
+    this.scopes.set("collapsedFolders", list);
   }
 
   /** @returns {string[]} */
   getExcludedRollFolders() {
-    return readIdList(STORAGE_KEYS.excludedRollFolders, this.storage);
+    return this.scopes.get("excludedRollFolders");
   }
 
   /** @param {string[]} list */
   setExcludedRollFolders(list) {
-    this.storage?.setItem(
-      STORAGE_KEYS.excludedRollFolders,
-      JSON.stringify(list),
-    );
+    this.scopes.set("excludedRollFolders", list);
   }
 
   /**

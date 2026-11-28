@@ -788,7 +788,9 @@ for (const bad of BAD_VALUES) {
 for (const bad of BAD_VALUES) {
   test(`a corrupt stored collapsed-folder list (${JSON.stringify(bad)}) reads as empty`, () => {
     const session = makeSession({
-      storage: fakeStorage({ pg_collapsed_folders_list: bad }),
+      storage: fakeStorage({
+        "pg:v2:global:global": `{"collapsedFolders": ${bad}}`,
+      }),
     });
     assert.deepEqual(session.getCollapsedFolders(), []);
   });
@@ -797,7 +799,9 @@ for (const bad of BAD_VALUES) {
 for (const bad of BAD_VALUES) {
   test(`a corrupt stored excluded-roll list (${JSON.stringify(bad)}) reads as empty`, () => {
     const session = makeSession({
-      storage: fakeStorage({ pg_excluded_roll_folders: bad }),
+      storage: fakeStorage({
+        "pg:v2:global:global": `{"excludedRollFolders": ${bad}}`,
+      }),
     });
     assert.deepEqual(session.getExcludedRollFolders(), []);
   });
@@ -807,7 +811,9 @@ test("a wrong-typed folder list does not leak a non-array to its callers", () =>
   // `"a string"` and 42 are valid JSON. Both used to come back as-is, and the
   // grid calls `.includes` on the result.
   const session = makeSession({
-    storage: fakeStorage({ pg_collapsed_folders_list: '"a string"' }),
+    storage: fakeStorage({
+      "pg:v2:global:global": '{"collapsedFolders": "a string"}',
+    }),
   });
   const folders = session.getCollapsedFolders();
   assert.ok(Array.isArray(folders), `expected an array, got ${typeof folders}`);
@@ -822,11 +828,9 @@ test("a good folder list round-trips through the session", () => {
   session.setExcludedRollFolders(["Faces"]);
   assert.deepEqual(session.getCollapsedFolders(), ["Faces", "Scenery"]);
   assert.deepEqual(session.getExcludedRollFolders(), ["Faces"]);
-  assert.equal(
-    storage.getItem("pg_collapsed_folders_list"),
-    '["Faces","Scenery"]',
-  );
-  assert.equal(storage.getItem("pg_excluded_roll_folders"), '["Faces"]');
+  const saved = JSON.parse(storage.getItem("pg:v2:global:global")!);
+  assert.deepEqual(saved.collapsedFolders, ["Faces", "Scenery"]);
+  assert.deepEqual(saved.excludedRollFolders, ["Faces"]);
 });
 
 // --- the default storage is the ambient localStorage ------------------------
@@ -859,7 +863,10 @@ test("a session constructed with no storage uses the ambient localStorage", () =
   session.savePins();
   session.setCollapsedFolders(["Faces"]);
   assert.deepEqual(JSON.parse(map.get("pg:v2:node:defaulted")!).pins, []);
-  assert.equal(map.get("pg_collapsed_folders_list"), '["Faces"]');
+  assert.deepEqual(
+    JSON.parse(map.get("pg:v2:global:global")!).collapsedFolders,
+    ["Faces"],
+  );
 });
 
 test("a session with no storage and no localStorage still constructs", () => {
