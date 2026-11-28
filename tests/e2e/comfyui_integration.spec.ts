@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 
 // The other half of the split: the harness covers what the UI does, this covers
 // that the extension actually loads and mounts inside a real ComfyUI. It talks
@@ -173,4 +174,32 @@ test("the backend exposes the node with its declared sockets", async ({
   expect(info.input.optional.base_preset[1].forceInput).toBe(true);
   expect(info.output_name).toContain("final_preset");
   expect(info.category).toBe("utils");
+});
+
+test("a restored node uses its saved id for basket state", async ({ page }) => {
+  await waitForComfy(page);
+
+  const workflow = JSON.parse(
+    readFileSync("workflows/sample_preset_gallery.json", "utf8"),
+  ) as {
+    nodes: Array<{ type: string; properties: Record<string, string> }>;
+  };
+  const galleryNode = workflow.nodes.find((n) => n.type === NODE_TYPE);
+  expect(galleryNode).toBeTruthy();
+  galleryNode!.properties.pgInstanceId = "pg_e2e_fixed";
+
+  await page.evaluate((data) => {
+    const host = window as unknown as {
+      comfyAPI: { app: { app: { loadGraphData: (graph: unknown) => void } } };
+    };
+    host.comfyAPI.app.app.loadGraphData(data);
+  }, workflow);
+  await page.waitForFunction(
+    () => !!document.querySelector(".j0n4t-pg-wrap"),
+  );
+
+  const keys = await page.evaluate(() =>
+    Object.keys(localStorage).filter((k) => k.startsWith("pg:v2:node:")),
+  );
+  expect(keys).toContain("pg:v2:node:pg_e2e_fixed");
 });

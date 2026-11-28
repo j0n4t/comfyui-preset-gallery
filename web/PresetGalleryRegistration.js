@@ -65,7 +65,7 @@ app.registerExtension({
     },
   ],
   /**
-   * @param {{ prototype: { onNodeCreated: (...args: any[]) => void; widgets: ComfyUiWidget[]; addDOMWidget: Function }}} nodeType
+   * @param {{ prototype: { onNodeCreated: (...args: any[]) => void; onConfigure?: (...args: any[]) => void; widgets: ComfyUiWidget[]; addDOMWidget: Function }}} nodeType
    * @param {{ name: string; }} nodeData
    */
   async beforeRegisterNodeDef(nodeType, nodeData) {
@@ -85,27 +85,45 @@ app.registerExtension({
       widget.hidden = true;
       evaluatedWidget.hidden = true;
 
-      const nodeId = ensureNodeId(this);
-      const galleryView = new PresetGalleryApp(this, widget, { nodeId });
-      const baseCallback = widget.callback;
+      let mounted = false;
+      const mount = () => {
+        if (mounted) return;
+        mounted = true;
+        const nodeId = ensureNodeId(this);
+        const galleryView = new PresetGalleryApp(this, widget, { nodeId });
+        const baseCallback = widget.callback;
 
-      // Both host paths compose through `session.composePrompt`, so the value
-      // shown in the evaluated widget and the prompt that is queued are the
-      // same expansion of the same selection, cache and rolls.
-      widget.callback = function (/** @type {string} */ value) {
-        galleryView.syncUI(value);
-        evaluatedWidget.value = galleryView.session.composePrompt(value);
-        baseCallback?.apply(this, arguments);
+        // Both host paths compose through `session.composePrompt`, so the value
+        // shown in the evaluated widget and the prompt that is queued are the
+        // same expansion of the same selection, cache and rolls.
+        widget.callback = function (/** @type {string} */ value) {
+          galleryView.syncUI(value);
+          evaluatedWidget.value = galleryView.session.composePrompt(value);
+          baseCallback?.apply(this, arguments);
+        };
+
+        evaluatedWidget.serializeValue = function () {
+          const expanded = galleryView.session.composePrompt(widget.value || "");
+          galleryView.scheduleAutomaticRoll();
+          return expanded;
+        };
+
+        galleryView.init();
+        this.addDOMWidget("preset_gallery_ui", "HTML", galleryView.dom.wrap);
       };
 
-      evaluatedWidget.serializeValue = function () {
-        const expanded = galleryView.session.composePrompt(widget.value || "");
-        galleryView.scheduleAutomaticRoll();
-        return expanded;
-      };
-
-      galleryView.init();
-      this.addDOMWidget("preset_gallery_ui", "HTML", galleryView.dom.wrap);
+      // ComfyUI creates a restored node before it copies the saved properties
+      // onto it. Mounting then would scope the basket to a freshly generated
+      // id that is overwritten by the saved one moments later.
+      if (app.configuringGraph) {
+        const onConfigure = this.onConfigure;
+        this.onConfigure = function () {
+          onConfigure?.apply(this, Array.from(arguments));
+          mount();
+        };
+      } else {
+        mount();
+      }
     };
   },
   /**
