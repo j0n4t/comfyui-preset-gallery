@@ -20,7 +20,7 @@
 
 ### 3. Dual UI Modes
 
-- **Raw Mode**: A toggleable state (`raw-mode`) that hides the visual chips and displays a standard raw textarea managed by `RawTextareaManager`. State is persisted in `localStorage` (`comfy_preset_gallery_raw_basket`).
+- **Raw Mode**: A toggleable state (`raw-mode`) that hides the visual chips and displays a standard raw textarea managed by `RawTextareaManager`. The preference is a node-scoped registry field.
 - **Visual Mode**: The default state showing stylized UI chips.
 
 ### 4. Inline Interaction & Editing
@@ -56,16 +56,13 @@ Three things describe "what is selected", and only one of them is authoritative:
 | State                                                   | Owner           | Lives in                                                                     |
 | ------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------- |
 | Ordered selection (the raw preset tokens the node runs) | the host widget | `widget.value`, comma separated                                              |
-| Pins of the active tab                                  | the session     | `PresetSession.pinnedChips` (persisted per node as `j0n4t-pg-pins-<nodeId>`) |
+| Pins of the active tab                                  | the session     | `PresetSession.pinnedChips` (persisted under the node-scoped `pins` field)    |
 | Rolled choices of the active tab                        | the session     | `PresetSession.rollManager.rolls`                                            |
 
 A tab is a snapshot of exactly those three: `{ id, title, basket, pins, rolls }`,
-persisted with the active tab id under `comfy_preset_gallery_basket_tabs`.
-While **Remember rolling options per Basket tab** is on, the snapshot also
-carries a `dice` object - behavior, auto-roll toggles and preset count range -
-which `restoreTabSelection` installs before the selection write, so the render
-that follows already reads it. A tab without one - imported, or saved before the
-option existed - falls back to the global settings.
+persisted in the node-scoped `basketTabs` field. Library selection and rolling
+options are separate tab-scoped registry fields; switching tabs applies them
+through `reloadTabSettings()`.
 `PresetBasketTabs` owns that list, the active tab, the snapshots and the storage
 key; `PresetBasket` draws the sidebar, the tab menu and the title, and forwards
 every tab action to it. `render()` hands the selection it just rendered to

@@ -403,10 +403,8 @@ export default class PresetGalleryApp {
    * state. Same transition as a user edit minus the prune - a tab's basket and
    * pins were saved together.
    *
-   * The rolling options are restored before the write for the same reason: the
-   * render snapshots them back into the tab and the dice button reflects them,
-   * so no second pass is needed. A tab without them - imported, or saved
-   * before the option existed - leaves the global settings alone.
+   * Tab-scoped libraries and dice are applied by `reloadTabSettings()` on a
+   * switch, after this selection write.
    * @param {{ basket?: string[], pins?: string[], rolls?: Record<string, string>, dice?: BasketTabDice }} tab
    */
   restoreTabSelection(tab) {

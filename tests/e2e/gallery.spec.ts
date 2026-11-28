@@ -124,7 +124,7 @@ async function openBasketSettings(page: Page) {
 }
 
 /** Open the settings modal on its Global tab, where gallery options live. */
-async function openDisplayTab(page: Page) {
+async function openGlobalTab(page: Page) {
   await page.locator("#j0n4t-pg-config-btn").click();
   const modal = page.locator(".j0n4t-pg-modal-overlay");
   await expect(modal).toBeVisible();
@@ -1333,7 +1333,7 @@ test.describe("display height", () => {
       "none",
     );
 
-    const modal = await openDisplayTab(page);
+    const modal = await openGlobalTab(page);
     await modal.locator("#j0n4t-pg-height-mode").selectOption("fixed");
     await modal.locator('button[data-index="1"]').click();
     await expect(wrap(page)).toHaveAttribute("data-height-mode", "fixed");
@@ -1349,7 +1349,7 @@ test.describe("display height", () => {
   test("a fixed height sizes the gallery and unlimited lifts the cap", async ({
     page,
   }) => {
-    const modal = await openDisplayTab(page);
+    const modal = await openGlobalTab(page);
     await modal.locator("#j0n4t-pg-height-mode").selectOption("fixed");
     await modal.locator("#j0n4t-pg-height-fixed").fill("150");
     await modal.locator('button[data-index="1"]').click();
@@ -1360,7 +1360,7 @@ test.describe("display height", () => {
     );
     expect(capped).toBe(150);
 
-    const reopened = await openDisplayTab(page);
+    const reopened = await openGlobalTab(page);
     await reopened.locator("#j0n4t-pg-height-mode").selectOption("unlimited");
     await reopened.locator('button[data-index="1"]').click();
 
@@ -1394,7 +1394,7 @@ test.describe("display height", () => {
   test("dragging a fixed-height gallery stores the new height", async ({
     page,
   }) => {
-    const modal = await openDisplayTab(page);
+    const modal = await openGlobalTab(page);
     await modal.locator("#j0n4t-pg-height-mode").selectOption("fixed");
     await modal.locator("#j0n4t-pg-height-fixed").fill("300");
     await modal.locator('button[data-index="1"]').click();
@@ -1419,7 +1419,7 @@ test.describe("display height", () => {
   });
 
   test("remembers a dragged panel size across a reload", async ({ page }) => {
-    const modal = await openDisplayTab(page);
+    const modal = await openGlobalTab(page);
     await modal.locator("#j0n4t-pg-remember-panels").check();
     await modal.locator('button[data-index="1"]').click();
 
@@ -1583,7 +1583,7 @@ test.describe("preset libraries", () => {
     await page.locator('.j0n4t-pg-item[data-style="Faces/Portrait"]').click();
     expect(await widgetValue(page)).toBe("");
 
-    const modal = await openDisplayTab(page);
+    const modal = await openGlobalTab(page);
     await modal.locator("#j0n4t-pg-qualify-chips").uncheck();
     await modal.locator('button[data-index="1"]').click(); // Save
     await expect(page.locator(".j0n4t-pg-modal-overlay")).toHaveCount(0);

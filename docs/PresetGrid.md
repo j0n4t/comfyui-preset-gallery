@@ -26,12 +26,12 @@ The component supports three distinct visual layout modes:
 - **Big View (`big`)**: Default thumbnail grid view with larger preview boxes (`100px` height).
 - **Small View (`small`)**: Compact grid view with reduced thumbnail height (`50px`).
 - **List View (`list`)**: Horizontal row layout omitting large thumbnails in favor of inline labels, badges, and quick-access edit controls.
-- **Persistence**: User view selections are automatically saved and restored via `localStorage` under the key `comfy_preset_gallery_view`.
+- **Persistence**: The view choice is a global-scoped registry field.
 
 ### 2. Multi-Keyword Search & Filtering (`executeFilterPipeline`)
 
 - **Multi-Word Matching**: Splits search input into individual whitespace-separated lowercase keywords. An item must match _all_ keywords to be displayed (`searchBlob` comparison).
-- **Hidden Preset Management**: Identifies hidden presets (items/folders starting with an underscore `_`) and toggles visibility based on the global "Show Hidden" state preference (persisted in `localStorage` as `comfy_preset_gallery_show_hidden`).
+- **Hidden Preset Management**: Identifies hidden presets (items/folders starting with an underscore `_`) and toggles visibility from the global `showHidden` field.
 - **Group Header Filtering**: Automatically hides group headers when all child items within a group are filtered out or hidden.
 
 ### 3. Folder Grouping & Customization

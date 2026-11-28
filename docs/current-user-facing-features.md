@@ -54,9 +54,8 @@ the prompt sent through `final_preset`.
   selection with randomly chosen presets. Settings choose the main behavior,
   the preset-count range, and whether rolling happens on generation or seed
   changes. Shift-clicking the dice button toggles between the two behaviors;
-  only a plain click rolls. With **Remember rolling options per Basket tab**
-  on, each tab keeps its own copy of these options and switching tabs
-  restores them.
+  only a plain click rolls. Each Basket tab keeps its own options, which a new
+  tab inherits and a switch restores.
 
 ### Text entered as chips
 

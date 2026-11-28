@@ -320,7 +320,7 @@ test("a corrupt scoped dice value falls back to the defaults", () => {
   assert.equal(settings.rollOnGeneration, true, "a valid boolean is kept");
 });
 
-test("the Rolling Options tab writes dice values to the active tab", async () => {
+test("the Basket tab writes dice values to the active tab", async () => {
   const map = fakeStorage();
   const { settings } = makeSettings();
   const promise = settings.openModal();
@@ -541,7 +541,7 @@ test("a saved height mode is applied on construction", () => {
   assert.equal(dom.wrap.style.getPropertyValue("--pg-fixed-height"), "420px");
 });
 
-test("the Display tab seeds the mode and hides the pixel field unless fixed", async () => {
+test("the Global tab seeds the mode and hides the pixel field unless fixed", async () => {
   fakeStorage({
     [GLOBAL_KEY]: JSON.stringify({ heightMode: "fit", heightFixed: 420 }),
   });
@@ -640,7 +640,7 @@ test("openModal save rounds the fixed height and falls back on an emptied one", 
 
 // --- preset libraries ---
 
-test("the Display tab lists the libraries the server serves as a checkbox list", async () => {
+test("the Basket tab lists the libraries the server serves as a checkbox list", async () => {
   fakeStorage();
   const served = [
     { id: "main", name: "Main", default: true },
@@ -953,7 +953,7 @@ test("drops panel sizes that are not usable heights", () => {
   assert.deepEqual(settings.panelSizes, {});
 });
 
-test("the Display tab remembers the panel-size flag", async () => {
+test("the Global tab remembers the panel-size flag", async () => {
   const map = fakeStorage({
     [GLOBAL_KEY]: JSON.stringify({
       rememberPanelSizes: true,

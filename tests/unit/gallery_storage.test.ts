@@ -15,11 +15,10 @@ import {
 // GalleryStorage is the only module that knows the storage key names, and the
 // only one that decides what a bad value in storage means. Both are contracts:
 //
-// - the key names are the user's saved state. Renaming one is a data-loss bug,
-//   not a refactor, so they are pinned literally rather than derived.
-// - a value that is corrupt, or valid JSON of the wrong type, must degrade to
-//   the default. `PresetSession` read three keys with no guard, so one bad value
-//   threw out of its constructor and the gallery never mounted.
+// - the key names are pinned literally: existing users have state under them,
+//   even though scoped values no longer read those keys.
+// - a corrupt or wrong-typed value degrades to the default instead of throwing
+//   out of a constructor and stopping the gallery from mounting.
 
 /** In-memory stand-in, the shape the real components inject. */
 function fakeStorage(initial: Record<string, string> = {}): Storage {
