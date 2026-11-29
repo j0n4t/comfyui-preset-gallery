@@ -106,7 +106,7 @@ function getVariantMatches(cache, group, query, options = {}) {
  * Locates the token under the cursor: a group name, a value inside a group, or
  * a plain preset token.
  * @param {string} text
- * @param {number | null} cursor
+ * @param {number | null | undefined} cursor
  * @returns {TokenContext}
  */
 function getTokenContext(text, cursor) {

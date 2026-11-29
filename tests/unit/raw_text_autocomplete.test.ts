@@ -98,3 +98,57 @@ test("a query naming the qualifier can still ask for the alias spelling", () => 
 
   assert.deepEqual(popupMetas(auto), ["main#Faces/Portrait"]);
 });
+
+test("a lib-qualified group offers that library's folders and values", () => {
+  const session = new PresetSession({ storage: null });
+  session.setLibraries(
+    [
+      { id: "main", name: "Main" },
+      { id: "socks", name: "Socks" },
+    ],
+    {
+      main: {
+        "Faces/Portrait": { preset: "portrait" },
+        "Wear/Cap": { preset: "cap" },
+      },
+      socks: { "Wear/Sock": { preset: "sock" } },
+    },
+  );
+  const textarea = document.createElement("textarea");
+  const context = { cache: session.cache } as unknown as GalleryContext;
+  const auto = new RawTextAutocomplete(textarea, context, null, () => {}, {
+    updateHighlights: () => {},
+  });
+
+  textarea.value = "{socks#wea";
+  textarea.dispatchEvent(new Event("input"));
+  assert.deepEqual(popupMetas(auto), ["socks#Wear"]);
+
+  const groupRow = auto.autocompleteManager?.popupEl?.querySelector<HTMLElement>(
+    ".j0n4t-pg-autocomplete-item",
+  );
+  assert.ok(groupRow, "the qualified group is selectable");
+  groupRow!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+  assert.equal(textarea.value, "{socks#Wear:");
+
+  textarea.value = "{socks#Wear:soc";
+  textarea.dispatchEvent(new Event("input"));
+  assert.deepEqual(popupMetas(auto), ["Wear/Sock"]);
+});
+
+test("ignorePreset filters plain preset suggestions", () => {
+  const textarea = document.createElement("textarea");
+  const context = { cache: CACHE } as unknown as GalleryContext;
+  const auto = new RawTextAutocomplete(
+    textarea,
+    context,
+    "Faces/Portrait",
+    () => {},
+    { updateHighlights: () => {} },
+  );
+
+  textarea.value = "portrait";
+  textarea.dispatchEvent(new Event("input"));
+
+  assert.deepEqual(popupMetas(auto), []);
+});

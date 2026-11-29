@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import "./dom-harness.ts";
 import InlineEditorManager from "../../web/InlineEditorManager.js";
+import PresetSession from "../../web/PresetSession.js";
 import type PresetBasket from "../../web/PresetBasket.js";
 
 // InlineEditorManager turns a basket chip (or the add button) into a text
@@ -54,6 +55,11 @@ function makeEnv(initialSelection: string[]) {
     basketEl,
     widgetValue: () => widgetValue,
   };
+}
+
+function lastPopup(): HTMLElement | null {
+  const popups = document.querySelectorAll(".j0n4t-pg-autocomplete-popup");
+  return (popups[popups.length - 1] as HTMLElement | undefined) ?? null;
 }
 
 function spawnInput(env: ReturnType<typeof makeEnv>): HTMLInputElement {
@@ -329,4 +335,63 @@ test("a plain query does not duplicate a winning library's hidden alias", () => 
     document.querySelectorAll(".j0n4t-pg-autocomplete-meta"),
   ).map((el) => el.textContent);
   assert.deepEqual(metas, ["Faces/Portrait", "socks#Faces/Portrait"]);
+});
+
+test("a lib-qualified group offers that library's folders and values", () => {
+  document.querySelectorAll(".j0n4t-pg-autocomplete-popup").forEach((el) => el.remove());
+  const env = makeEnv([]);
+  const session = new PresetSession({ storage: null });
+  session.setLibraries(
+    [
+      { id: "main", name: "Main" },
+      { id: "socks", name: "Socks" },
+    ],
+    {
+      main: {
+        "Faces/Portrait": { preset: "portrait" },
+        "Wear/Cap": { preset: "cap" },
+      },
+      socks: { "Wear/Sock": { preset: "sock" } },
+    },
+  );
+  env.context.cache = session.cache;
+  const editor = new InlineEditorManager(env.context, env.delegate);
+  editor.spawn(null, "");
+  const input = env.basketEl.querySelector<HTMLInputElement>(
+    ".j0n4t-pg-inline-edit",
+  )!;
+
+  input.value = "{socks#wea";
+  input.dispatchEvent(new Event("input"));
+  const groupRow = lastPopup()?.querySelector<HTMLElement>(
+    ".j0n4t-pg-autocomplete-item",
+  );
+  assert.ok(groupRow?.textContent?.includes("Wear"));
+  groupRow!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+  assert.equal(input.value, "{socks#Wear:");
+
+  input.value = "{socks#Wear:soc";
+  input.dispatchEvent(new Event("input"));
+  const valueMetas = Array.from(
+    lastPopup()?.querySelectorAll(".j0n4t-pg-autocomplete-meta") ?? [],
+  ).map((el) => el.textContent);
+  assert.deepEqual(valueMetas, ["Wear/Sock"]);
+});
+
+test("a variant value offers the virtual null options", () => {
+  document.querySelectorAll(".j0n4t-pg-autocomplete-popup").forEach((el) => el.remove());
+  const env = makeEnv([]);
+  const editor = new InlineEditorManager(env.context, env.delegate);
+  editor.spawn(null, "");
+  const input = env.basketEl.querySelector<HTMLInputElement>(
+    ".j0n4t-pg-inline-edit",
+  )!;
+
+  input.value = "{Faces:no";
+  input.dispatchEvent(new Event("input"));
+
+  const metas = Array.from(
+    lastPopup()?.querySelectorAll(".j0n4t-pg-autocomplete-meta") ?? [],
+  ).map((el) => el.textContent);
+  assert.deepEqual(metas, ["none"]);
 });

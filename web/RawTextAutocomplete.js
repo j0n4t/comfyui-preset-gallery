@@ -1,7 +1,6 @@
 import AutocompleteManager from "./AutocompleteManager.js";
-import PresetDOM from "./PresetDOM.js";
+import PresetAutocomplete from "./PresetAutocomplete.js";
 import PresetLogic from "./PresetLogic.js";
-import PresetDisplay from "./PresetDisplay.js";
 
 export default class RawTextAutocomplete {
   /**
@@ -25,98 +24,24 @@ export default class RawTextAutocomplete {
       input: this.textarea,
       container: document.body,
       getMatches: (text, cursor) => {
-        const textBeforeCursor = text.substring(0, cursor);
-        const lastOpenBrace = textBeforeCursor.lastIndexOf("{");
-        const lastCloseBrace = textBeforeCursor.lastIndexOf("}");
-        const isInsideBrackets =
-          lastOpenBrace !== -1 && lastOpenBrace > lastCloseBrace;
-
-        if (isInsideBrackets) {
-          const bracketContent = textBeforeCursor.substring(lastOpenBrace + 1);
-          const colonIndex = bracketContent.indexOf(":");
-
-          if (colonIndex === -1) {
-            const groupQuery = bracketContent.trim().toLowerCase();
-            const groupsSet = new Set();
-            for (const k of Object.keys(this.context.cache)) {
-              const folder = PresetDisplay.getPresetFolder
-                ? PresetDisplay.getPresetFolder(k)
-                : k.split("/")[0];
-              if (folder) groupsSet.add(folder);
-            }
-            const groups = Array.from(groupsSet);
-            /** @type {PresetCache} */
-            const dummyCache = {};
-            groups.forEach((g) => {
-              dummyCache[g] = { preset: g };
-            });
-            return PresetDisplay.getTopMatches(
-              groups,
-              groupQuery,
-              (g) => g,
-              dummyCache,
-            );
-          } else {
-            const groupName = bracketContent
-              .substring(0, colonIndex)
-              .trim()
-              .toLowerCase();
-            const presetQuery = bracketContent
-              .substring(colonIndex + 1)
-              .trim()
-              .toLowerCase();
-
-            const presetMatches = Object.keys(this.context.cache).filter(
-              (k) => {
-                if (!this.context.cache[k]?.preset) return false;
-                const folder = PresetDisplay.getPresetFolder
-                  ? PresetDisplay.getPresetFolder(k)
-                  : k.split("/")[0];
-                return (
-                  folder.toLowerCase() === groupName ||
-                  folder.toLowerCase().startsWith(groupName + "/") ||
-                  folder.toLowerCase().endsWith("/" + groupName)
-                );
-              },
-            );
-
-            const virtualNulls = ["none", "null"].filter(
-              (opt) =>
-                !presetMatches.some(
-                  (k) => PresetDisplay.getPresetName(k).toLowerCase() === opt,
-                ),
-            );
-            const candidateKeys = [...virtualNulls, ...presetMatches];
-
-            return PresetDisplay.getTopMatches(
-              candidateKeys,
-              presetQuery,
-              (k) =>
-                PresetLogic.isVirtualNull(k)
-                  ? k
-                  : PresetDisplay.getSearchBlob(k, this.context.cache[k]),
-              this.context.cache,
-            );
-          }
-        } else {
-          const lastCommaIndex = text.slice(0, cursor).lastIndexOf(",");
-          const currentToken =
-            lastCommaIndex === -1
-              ? text.slice(0, cursor)
-              : text.slice(lastCommaIndex + 1, cursor);
-          if (!currentToken) return [];
-
-          return PresetDisplay.getTopMatches(
-            PresetDisplay.getVisibleKeys(this.context.cache, currentToken),
-            currentToken,
-            (k) => PresetDisplay.getSearchBlob(k, this.context.cache[k]),
+        const token = PresetAutocomplete.getTokenContext(text, cursor);
+        if (token.kind === "group") {
+          return PresetAutocomplete.getGroupMatches(this.context.cache, token.query);
+        }
+        if (token.kind === "variant") {
+          return PresetAutocomplete.getVariantMatches(
             this.context.cache,
-            this.ignorePreset,
+            token.group,
+            token.query,
           );
         }
+        return PresetAutocomplete.getPresetMatches(
+          this.context.cache,
+          token.query,
+          this.ignorePreset,
+        );
       },
-      renderItem: (match) =>
-        `<span>${PresetDOM.escapeHTML(PresetDisplay.toTitleCase(PresetDisplay.getPresetName(match)))}</span><span class="j0n4t-pg-autocomplete-meta">${PresetDOM.escapeHTML(match)}</span>`,
+      renderItem: (match) => PresetAutocomplete.renderPresetMatch(match),
       onSelect: (match) => {
         const query = this.textarea.value;
         const cursor = this.textarea.selectionStart || 0;
