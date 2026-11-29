@@ -136,20 +136,8 @@ export default class InlineEditorManager {
     new AutocompleteManager({
       input: input,
       container: document.body,
-      getMatches: (query, cursor) => {
-        const token = PresetAutocomplete.getTokenContext(query, cursor);
-        if (token.kind === "group") {
-          return PresetAutocomplete.getGroupMatches(this.context.cache, token.query);
-        }
-        if (token.kind === "variant") {
-          return PresetAutocomplete.getVariantMatches(
-            this.context.cache,
-            token.group,
-            token.query,
-          );
-        }
-        return PresetAutocomplete.getPresetMatches(this.context.cache, token.query);
-      },
+      getMatches: (query, cursor) =>
+        PresetAutocomplete.getMatchesForToken(this.context.cache, query, cursor),
       renderItem: (match) =>
         PresetLogic.isVirtualNull(match) || this.context.cache[match]
           ? PresetAutocomplete.renderPresetMatch(match)

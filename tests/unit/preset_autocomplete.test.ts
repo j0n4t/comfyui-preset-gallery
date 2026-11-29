@@ -134,6 +134,46 @@ test("getTokenContext reports the token syntax under the cursor", () => {
   });
 });
 
+test("getMatchesForToken routes each token kind to its own provider", () => {
+  assert.deepEqual(
+    PresetAutocomplete.getMatchesForToken(MERGED, "{Fac", 4).map((m) => m.item),
+    ["Faces"],
+  );
+  assert.deepEqual(
+    PresetAutocomplete.getMatchesForToken(MERGED, "{wear:soc", 9).map(
+      (m) => m.item,
+    ),
+    ["Wear/Sock"],
+  );
+  assert.deepEqual(
+    PresetAutocomplete.getMatchesForToken(MERGED, "{wear:no", 8).map(
+      (m) => m.item,
+    ),
+    ["none"],
+  );
+  assert.deepEqual(
+    PresetAutocomplete.getMatchesForToken(MERGED, "portrait", 8).map(
+      (m) => m.item,
+    ),
+    ["Faces/Portrait"],
+  );
+  assert.deepEqual(
+    PresetAutocomplete.getMatchesForToken(
+      MERGED,
+      "portrait",
+      8,
+      "Faces/Portrait",
+    ),
+    [],
+  );
+  assert.deepEqual(
+    PresetAutocomplete.getMatchesForToken(MERGED, "socks#", 6).map(
+      (m) => m.item,
+    ),
+    ["socks#Wear/Sock"],
+  );
+});
+
 test("row renderers escape the key and let callers change the meta class", () => {
   assert.equal(
     PresetAutocomplete.renderPresetMatch("Faces/Portrait", "filter-meta"),

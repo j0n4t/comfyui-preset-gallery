@@ -1200,50 +1200,27 @@ MUTATIONS = [
      "    }",
      "tests/unit/preset_autocomplete.test.ts"),
 
-    # The two token editors read every syntax through the shared providers. A
-    # group typed inside braces must not fall through to the preset lookup.
-    ("web/RawTextAutocomplete.js",
-     "        if (token.kind === \"group\") {\n"
-     "          return PresetAutocomplete.getGroupMatches(this.context.cache, token.query);\n"
-     "        }",
-     "        if (token.kind === \"group\") {\n"
-     "          return PresetAutocomplete.getPresetMatches(this.context.cache, token.query);\n"
-     "        }",
+    # Token dispatch lives in the shared provider; both editors' tests must
+    # fail if their syntax falls through to another bucket.
+    ("web/PresetAutocomplete.js",
+     "  if (token.kind === \"group\") return getGroupMatches(cache, token.query);",
+     "  if (false) return getGroupMatches(cache, token.query);",
      "tests/unit/raw_text_autocomplete.test.ts"),
-    ("web/InlineEditorManager.js",
-     "        if (token.kind === \"group\") {\n"
-     "          return PresetAutocomplete.getGroupMatches(this.context.cache, token.query);\n"
-     "        }",
-     "        if (token.kind === \"group\") {\n"
-     "          return PresetAutocomplete.getPresetMatches(this.context.cache, token.query);\n"
-     "        }",
+    ("web/PresetAutocomplete.js",
+     "  if (token.kind === \"group\") return getGroupMatches(cache, token.query);",
+     "  if (false) return getGroupMatches(cache, token.query);",
      "tests/unit/inline_editor_manager.test.ts"),
     # Raw-text edits must keep excluding the preset being edited.
-    ("web/RawTextAutocomplete.js",
-     "        return PresetAutocomplete.getPresetMatches(\n"
-     "          this.context.cache,\n"
-     "          token.query,\n"
-     "          this.ignorePreset,\n"
-     "        );",
-     "        return PresetAutocomplete.getPresetMatches(\n"
-     "          this.context.cache,\n"
-     "          token.query,\n"
-     "        );",
+    ("web/PresetAutocomplete.js",
+     "  return getPresetMatches(cache, token.query, ignorePreset);",
+     "  return getPresetMatches(cache, token.query);",
      "tests/unit/raw_text_autocomplete.test.ts"),
-    # The inline editor offers the null options too, and renders them as values
-    # rather than as variant groups.
-    ("web/InlineEditorManager.js",
-     "          return PresetAutocomplete.getVariantMatches(\n"
-     "            this.context.cache,\n"
-     "            token.group,\n"
-     "            token.query,\n"
-     "          );",
-     "          return PresetAutocomplete.getVariantMatches(\n"
-     "            this.context.cache,\n"
-     "            token.group,\n"
-     "            token.query,\n"
-     "            { includeVirtualNulls: false },\n"
-     "          );",
+    # Variant tokens offer the null options; the chip menu opts out separately.
+    ("web/PresetAutocomplete.js",
+     "    return getVariantMatches(cache, token.group, token.query);",
+     "    return getVariantMatches(cache, token.group, token.query, {\n"
+     "      includeVirtualNulls: false,\n"
+     "    });",
      "tests/unit/inline_editor_manager.test.ts"),
     ("web/InlineEditorManager.js",
      "        PresetLogic.isVirtualNull(match) || this.context.cache[match]",

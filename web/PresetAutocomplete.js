@@ -131,6 +131,24 @@ function getTokenContext(text, cursor) {
 }
 
 /**
+ * Suggestions for whichever token the cursor sits in. The plain-token case
+ * carries the preset being edited so a chooser never offers it back.
+ * @param {PresetCache} cache
+ * @param {string} text
+ * @param {number | null | undefined} cursor
+ * @param {string | null} [ignorePreset=null]
+ * @returns {SearchResult[]}
+ */
+function getMatchesForToken(cache, text, cursor, ignorePreset = null) {
+  const token = getTokenContext(text, cursor);
+  if (token.kind === "group") return getGroupMatches(cache, token.query);
+  if (token.kind === "variant") {
+    return getVariantMatches(cache, token.group, token.query);
+  }
+  return getPresetMatches(cache, token.query, ignorePreset);
+}
+
+/**
  * Row markup for a cache-key suggestion.
  * @param {string} match
  * @param {string} [metaClass]
@@ -157,6 +175,7 @@ const PresetAutocomplete = {
   getGroupMatches,
   getVariantMatches,
   getTokenContext,
+  getMatchesForToken,
   renderPresetMatch,
   renderGroupMatch,
 };
@@ -168,6 +187,7 @@ export {
   getGroupMatches,
   getVariantMatches,
   getTokenContext,
+  getMatchesForToken,
   renderPresetMatch,
   renderGroupMatch,
 };

@@ -23,24 +23,13 @@ export default class RawTextAutocomplete {
     const manager = new AutocompleteManager({
       input: this.textarea,
       container: document.body,
-      getMatches: (text, cursor) => {
-        const token = PresetAutocomplete.getTokenContext(text, cursor);
-        if (token.kind === "group") {
-          return PresetAutocomplete.getGroupMatches(this.context.cache, token.query);
-        }
-        if (token.kind === "variant") {
-          return PresetAutocomplete.getVariantMatches(
-            this.context.cache,
-            token.group,
-            token.query,
-          );
-        }
-        return PresetAutocomplete.getPresetMatches(
+      getMatches: (text, cursor) =>
+        PresetAutocomplete.getMatchesForToken(
           this.context.cache,
-          token.query,
+          text,
+          cursor,
           this.ignorePreset,
-        );
-      },
+        ),
       renderItem: (match) => PresetAutocomplete.renderPresetMatch(match),
       onSelect: (match) => {
         const query = this.textarea.value;
