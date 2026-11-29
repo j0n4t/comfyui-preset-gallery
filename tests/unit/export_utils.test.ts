@@ -788,3 +788,4 @@ test("applyImportSelection carries folder colours only when asked", () => {
   );
   assert.equal(withoutColors["Faces"], undefined);
 });
+

@@ -381,7 +381,7 @@ test("openPreset with a plain key owned by the main library leaves the folder un
   );
 });
 
-test("a duplicate body shows an inline note under the preset textarea", () => {
+test("a duplicate body shows an ℹ icon beside the preset name", () => {
   const dom = makeDom();
   const { editor } = makeEditor(dom);
   editor.context.cache = {
@@ -390,10 +390,17 @@ test("a duplicate body shows an inline note under the preset textarea", () => {
   };
   editor.openPreset("faces/portrait");
 
-  const hint = dom.inpPreset.nextElementSibling;
-  assert.ok(hint?.classList.contains("j0n4t-pg-duplicate-hint"));
+  const hint = dom.banner.nextElementSibling;
+  assert.ok(hint?.classList.contains("j0n4t-pg-duplicate-name-hint"));
   assert.equal((hint as HTMLElement).hidden, false);
-  assert.ok(hint?.textContent?.includes("faces/twin"));
+  assert.equal(hint?.querySelector("button")?.textContent, "ℹ");
+
+  const popup = hint?.querySelector<HTMLElement>(".j0n4t-pg-duplicate-popup");
+  assert.ok(popup);
+  assert.ok(popup.textContent?.includes("duplicate body:"));
+  assert.ok(popup.textContent?.includes("faces/twin"));
+  popup.querySelector<HTMLButtonElement>(".j0n4t-pg-duplicate-link")?.click();
+  assert.equal(editor.editingKey, "faces/twin");
 
   dom.inpPreset.value = "unique text";
   dom.inpPreset.dispatchEvent(new Event("input", { bubbles: true }));

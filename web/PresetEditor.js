@@ -67,10 +67,10 @@ export default class PresetEditor {
       },
     );
 
-    this.duplicateHint = document.createElement("div");
-    this.duplicateHint.className = "j0n4t-pg-duplicate-hint";
+    this.duplicateHint = document.createElement("span");
+    this.duplicateHint.className = "j0n4t-pg-duplicate-name-hint";
     this.duplicateHint.hidden = true;
-    this.dom.inpPreset?.insertAdjacentElement("afterend", this.duplicateHint);
+    this.dom.banner?.insertAdjacentElement("afterend", this.duplicateHint);
     this.refreshDuplicateHint();
 
     this.bindEvents();
@@ -79,11 +79,12 @@ export default class PresetEditor {
 
   refreshDuplicateHint() {
     if (!this.duplicateHint) return;
-    DuplicateBodyNotice.refreshHint(
+    DuplicateBodyNotice.refreshNameHint(
       this.duplicateHint,
       this.context.cache,
       this.dom.inpPreset.value,
       this.currentMode === "edit" ? this.editingKey : null,
+      (key) => this.openPreset(key),
     );
   }
 

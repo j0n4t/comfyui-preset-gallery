@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import "./dom-harness.ts";
 import DuplicateBodyNotice from "../../web/DuplicateBodyNotice.js";
 
-const { findBodyDuplicates, formatBodyNotice } = DuplicateBodyNotice;
+const { findBodyDuplicates } = DuplicateBodyNotice;
 
 test("duplicate bodies match case-insensitively and skip the key being saved", () => {
   const cache: PresetCache = {
@@ -49,40 +49,31 @@ test("an empty body has no duplicates", () => {
   );
 });
 
-test("refreshHint shows details only while a duplicate exists", () => {
-  const hint = document.createElement("div");
-  const cache: PresetCache = {
-    "a/thing": { preset: "shared" },
-    "b/thing": { preset: "shared" },
-  };
-  DuplicateBodyNotice.refreshHint(hint, cache, "unique", "new/thing");
-  assert.equal(hint.hidden, true);
-
-  DuplicateBodyNotice.refreshHint(hint, cache, "SHARED", "new/thing");
-  assert.equal(hint.hidden, false);
-  assert.equal(
-    hint.querySelector("summary")?.textContent,
-    "Duplicate body — details",
+test("the name hint opens on hover or click and its links ask to open the key", () => {
+  const wrapper = document.createElement("span");
+  const opened: string[] = [];
+  DuplicateBodyNotice.refreshNameHint(
+    wrapper,
+    { "a/thing": { preset: "shared" } },
+    "shared",
+    null,
+    (key) => opened.push(key),
   );
-  assert.ok(hint.textContent?.includes("a/thing, b/thing"));
 
-  DuplicateBodyNotice.refreshHint(hint, cache, "", "new/thing");
-  assert.equal(hint.hidden, true);
-  assert.equal(hint.childElementCount, 0);
+  const popup = wrapper.querySelector<HTMLElement>(
+    ".j0n4t-pg-duplicate-popup",
+  );
+  assert.ok(popup);
+  assert.equal(popup.hidden, true);
+  wrapper.dispatchEvent(new MouseEvent("mouseenter"));
+  assert.equal(popup.hidden, false);
+  wrapper.dispatchEvent(new MouseEvent("mouseleave"));
+  assert.equal(popup.hidden, true);
+  wrapper.querySelector<HTMLButtonElement>("button")?.click();
+  assert.equal(popup.hidden, false);
+
+  popup.querySelector<HTMLButtonElement>(".j0n4t-pg-duplicate-link")?.click();
+  assert.deepEqual(opened, ["a/thing"]);
+  assert.equal(popup.hidden, true);
 });
 
-test("the notice lists keys, names the first claimant and caps long lists", () => {
-  assert.equal(formatBodyNotice([]), null);
-  assert.equal(
-    formatBodyNotice(["a/thing", "b/thing"]),
-    "Body also used by: a/thing, b/thing. Chips typed as this body resolve to a/thing (first in cache).",
-  );
-  const notice = formatBodyNotice([
-    "a/thing",
-    "b/thing",
-    "c/thing",
-    "d/thing",
-  ]);
-  assert.ok(notice?.includes("a/thing, b/thing, c/thing and 1 more"));
-  assert.ok(notice?.includes("resolve to a/thing"));
-});

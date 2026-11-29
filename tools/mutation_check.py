@@ -1423,20 +1423,15 @@ MUTATIONS = [
      "    if (false) continue;",
      "tests/unit/duplicate_body_notice.test.ts"),
     ("web/DuplicateBodyNotice.js",
-     "  const shown = duplicates.slice(0, DISPLAY_LIMIT).join(\", \");",
-     "  const shown = duplicates.join(\", \");",
-     "tests/unit/duplicate_body_notice.test.ts"),
-    ("web/DuplicateBodyNotice.js",
-     "  if (!notice) {\n"
-     "    hint.hidden = true;",
+     "  if (!duplicates.length) {\n"
+     "    wrapper.hidden = true;",
      "  if (false) {\n"
-     "    hint.hidden = true;",
-     "tests/unit/duplicate_body_notice.test.ts"),
-    ("web/PresetEditor.js",
-     "      if (this.dom.editor.classList.contains(\"no-image\")) this.renderPreview();\n"
-     "      this.refreshDuplicateHint();",
-     "      if (this.dom.editor.classList.contains(\"no-image\")) this.renderPreview();",
+     "    wrapper.hidden = true;",
      "tests/unit/preset_editor.test.ts"),
+    ("web/DuplicateBodyNotice.js",
+     "    popupEl.appendChild(link);",
+     "    /* no link */;",
+     "tests/unit/duplicate_body_notice.test.ts"),
 ]
 
 
@@ -1452,7 +1447,7 @@ def main() -> int:
         # Patterns are written with \n, but these files are CRLF on Windows.
         # Normalise to the file's own ending, or a multi-line pattern matches
         # nothing and the mutation silently never applies.
-        eol = "\r\n" if "\r\n" in original else "\n"
+        eol = "\\r\\n" if "\\r\\n" in original else "\\n"
         old = old.replace("\n", eol)
         new = new.replace("\n", eol)
 
