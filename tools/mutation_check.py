@@ -1358,6 +1358,20 @@ MUTATIONS = [
      "        <span>${PresetDOM.escapeHTML(tab.title || `Tab ${index + 1}`)}</span>",
      "        <span>${tab.title || `Tab ${index + 1}`}</span>",
      "tests/unit/tab_picker.test.ts"),
+
+    # The last batch: each repeated operation now has one implementation.
+    ("web/PngMetadata.js",
+     "      if (bytes[i] === 0) return i;",
+     "      if (false) return i;",
+     "tests/unit/png_metadata.test.ts"),
+    ("web/BasketDragDrop.js",
+     "    if (!this.dropIndicator) {",
+     "    if (false) {",
+     "tests/unit/basket_drag_drop.test.ts"),
+    ("web/PresetGalleryAPI.js",
+     "    return libraries.length",
+     "    return libraries.length > 99",
+     "tests/unit/preset_gallery_api.test.ts"),
 ]
 
 

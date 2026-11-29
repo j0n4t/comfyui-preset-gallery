@@ -309,6 +309,20 @@ function fakeLibraryServer(libraries: unknown[]) {
     new Response(JSON.stringify(libraries), { status: 200 })) as typeof fetch;
 }
 
+test("fetchLibrariesWithFallback supplies the bundled library when none is served", async () => {
+  fakeLibraryServer([]);
+  assert.deepEqual(await PresetGalleryAPI.fetchLibrariesWithFallback(), [
+    { id: "main", name: "main", default: true },
+  ]);
+});
+
+test("fetchLibrariesWithFallback leaves a served list unchanged", async () => {
+  fakeLibraryServer([{ id: "socks", name: "Socks", default: false }]);
+  assert.deepEqual(await PresetGalleryAPI.fetchLibrariesWithFallback(), [
+    { id: "socks", name: "Socks", default: false },
+  ]);
+});
+
 test("fetchLibraries GETs the libraries route", async () => {
   fakeLibraryServer([{ id: "default", name: "Presets", default: true }]);
   assert.deepEqual(await PresetGalleryAPI.fetchLibraries(), [

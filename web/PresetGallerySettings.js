@@ -775,16 +775,7 @@ export default class PresetGallerySettings {
    * @param {HTMLDivElement} modal
    */
   async syncIoTab(modal) {
-    const libraries = await PresetGalleryAPI.fetchLibraries();
-    const served = libraries.length
-      ? libraries
-      : [
-          {
-            id: PresetGalleryAPI.DEFAULT_LIBRARY_ID,
-            name: PresetGalleryAPI.DEFAULT_LIBRARY_ID,
-            default: true,
-          },
-        ];
+    const served = await PresetGalleryAPI.fetchLibrariesWithFallback();
     const caches = await PresetGalleryAPI.fetchLibraryCaches(
       served.map((library) => library.id),
     );

@@ -58,13 +58,7 @@ const PngMetadata = {
         // tEXt: keyword\0text (Latin-1 encoded)
         const dataStart = offset + 8;
         const dataEnd = dataStart + length;
-        let nullIdx = -1;
-        for (let i = dataStart; i < dataEnd; i++) {
-          if (bytes[i] === 0) {
-            nullIdx = i;
-            break;
-          }
-        }
+        const nullIdx = PngMetadata._findNull(bytes, dataStart, dataEnd);
         if (nullIdx > dataStart) {
           const keyword = PngMetadata._latin1Decode(
             bytes.subarray(dataStart, nullIdx),
@@ -78,13 +72,7 @@ const PngMetadata = {
         // zTXt: keyword\0compression_method\0compressed_text
         const dataStart = offset + 8;
         const dataEnd = dataStart + length;
-        let nullIdx = -1;
-        for (let i = dataStart; i < dataEnd; i++) {
-          if (bytes[i] === 0) {
-            nullIdx = i;
-            break;
-          }
-        }
+        const nullIdx = PngMetadata._findNull(bytes, dataStart, dataEnd);
         if (nullIdx > dataStart && nullIdx + 1 < dataEnd) {
           const keyword = PngMetadata._latin1Decode(
             bytes.subarray(dataStart, nullIdx),
@@ -104,13 +92,7 @@ const PngMetadata = {
         // iTXt: keyword\0compression_flag\0compression_method\0language_tag\0translated_keyword\0text
         const dataStart = offset + 8;
         const dataEnd = dataStart + length;
-        let nullIdx = -1;
-        for (let i = dataStart; i < dataEnd; i++) {
-          if (bytes[i] === 0) {
-            nullIdx = i;
-            break;
-          }
-        }
+        const nullIdx = PngMetadata._findNull(bytes, dataStart, dataEnd);
         if (nullIdx > dataStart) {
           const keyword = PngMetadata._utf8Decode(
             bytes.subarray(dataStart, nullIdx),
@@ -148,6 +130,20 @@ const PngMetadata = {
     }
 
     return chunks;
+  },
+
+  /**
+   * First zero byte in `[start, end)`, or -1 when the field has no terminator.
+   * @param {Uint8Array} bytes
+   * @param {number} start
+   * @param {number} end
+   * @returns {number}
+   */
+  _findNull(bytes, start, end) {
+    for (let i = start; i < end; i++) {
+      if (bytes[i] === 0) return i;
+    }
+    return -1;
   },
 
   /**

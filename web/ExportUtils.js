@@ -1705,16 +1705,7 @@ const ExportUtils = {
    * @returns {Promise<Array<{id: string, name: string, default: boolean}>>}
    */
   async fetchImportLibraries() {
-    const libraries = await PresetGalleryAPI.fetchLibraries();
-    return libraries.length
-      ? libraries
-      : [
-          {
-            id: PresetGalleryAPI.DEFAULT_LIBRARY_ID,
-            name: PresetGalleryAPI.DEFAULT_LIBRARY_ID,
-            default: true,
-          },
-        ];
+    return PresetGalleryAPI.fetchLibrariesWithFallback();
   },
 
   /**

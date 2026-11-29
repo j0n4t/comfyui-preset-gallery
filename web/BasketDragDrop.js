@@ -64,13 +64,7 @@ export default class BasketDragDrop {
       e.stopPropagation();
       e.preventDefault();
 
-      if (!this.dropIndicator) {
-        pool.insertAdjacentHTML(
-          "beforeend",
-          '<div class="j0n4t-pg-basket-drop-indicator"></div>',
-        );
-        this.dropIndicator = /** @type {HTMLElement} */ (pool.lastElementChild);
-      }
+      this.ensureDropIndicator(pool);
 
       // Throttle dragover to ~60fps so getClosestChip is not called on every
       // mousemove tick. getClosestChip runs getBoundingClientRect() on every
@@ -200,6 +194,22 @@ export default class BasketDragDrop {
     this.basket.selection.apply(Math.max(...newSelectedIndexes));
   }
 
+  /**
+   * Creates the drop indicator once per drag, whatever path reached it.
+   * @param {HTMLElement} pool
+   * @returns {HTMLElement}
+   */
+  ensureDropIndicator(pool) {
+    if (!this.dropIndicator) {
+      pool.insertAdjacentHTML(
+        "beforeend",
+        '<div class="j0n4t-pg-basket-drop-indicator"></div>',
+      );
+      this.dropIndicator = /** @type {HTMLElement} */ (pool.lastElementChild);
+    }
+    return /** @type {HTMLElement} */ (this.dropIndicator);
+  }
+
   removeDropIndicator() {
     this.dropIndicator?.remove();
     this.dropIndicator = null;
@@ -248,15 +258,9 @@ export default class BasketDragDrop {
       // Reset the closest cache when we move to a new chip region.
       this._lastClosest = closest;
     } else {
-      if (!this.dropIndicator) {
-        pool.insertAdjacentHTML(
-          "beforeend",
-          '<div class="j0n4t-pg-basket-drop-indicator"></div>',
-        );
-        this.dropIndicator = /** @type {HTMLElement} */ (pool.lastElementChild);
-      }
-      pool.appendChild(this.dropIndicator);
-      this.dropIndicator.style.height = "12px";
+      const indicator = this.ensureDropIndicator(pool);
+      pool.appendChild(indicator);
+      indicator.style.height = "12px";
       this._lastClosest = null;
     }
   }

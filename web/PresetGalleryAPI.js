@@ -49,6 +49,24 @@ export default class PresetGalleryAPI {
   }
 
   /**
+   * A server with no library list still has the bundled one, so every picker
+   * gets at least one row to name.
+   * @returns {Promise<PresetLibrary[]>}
+   */
+  static async fetchLibrariesWithFallback() {
+    const libraries = await PresetGalleryAPI.fetchLibraries();
+    return libraries.length
+      ? libraries
+      : [
+          {
+            id: PresetGalleryAPI.DEFAULT_LIBRARY_ID,
+            name: PresetGalleryAPI.DEFAULT_LIBRARY_ID,
+            default: true,
+          },
+        ];
+  }
+
+  /**
    * @param {string} libraryId
    * @returns {Promise<PresetCache>}
    */

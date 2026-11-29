@@ -51,6 +51,14 @@ function textChunk(keyword: string, text: string): Uint8Array {
 
 // --- isPng ---
 
+test("_findNull returns the first terminator inside the field bounds", () => {
+  const bytes = new Uint8Array([1, 0, 2, 0, 3]);
+  assert.equal(PngMetadata._findNull(bytes, 0, bytes.length), 1);
+  assert.equal(PngMetadata._findNull(bytes, 2, bytes.length), 3);
+  assert.equal(PngMetadata._findNull(bytes, 2, 3), -1, "the field end is exclusive");
+  assert.equal(PngMetadata._findNull(new Uint8Array([1, 2]), 0, 2), -1);
+});
+
 test("isPng accepts the 8-byte PNG signature", () => {
   assert.equal(PngMetadata.isPng(PNG_SIGNATURE), true);
   assert.equal(PngMetadata.isPng(makePng(textChunk("prompt", "x"))), true);

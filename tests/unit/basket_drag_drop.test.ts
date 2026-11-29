@@ -56,6 +56,18 @@ const dropEvent = (files: File[]) => {
 
 // --- dropped files ---
 
+test("ensureDropIndicator creates one indicator for repeated paths", () => {
+  const env = makeEnv();
+  const first = env.dragDrop.ensureDropIndicator(env.pool);
+  const second = env.dragDrop.ensureDropIndicator(env.pool);
+
+  assert.equal(first, second);
+  assert.equal(
+    env.pool.querySelectorAll(".j0n4t-pg-basket-drop-indicator").length,
+    1,
+  );
+});
+
 test("getImageFileFromDrop returns the first image among the files", () => {
   const env = makeEnv();
   const text = new File(["x"], "notes.txt", { type: "text/plain" });
