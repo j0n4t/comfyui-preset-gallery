@@ -310,19 +310,20 @@ test("resolveVariantKey returns null for an unknown value or empty input", () =>
   assert.equal(PresetLogic.resolveVariantKey("Faces", "", CACHE), null);
 });
 
-// The variant index is precomputed, so these pin the two rules the linear scan
-// it replaced had and a plain map does not: the FIRST key claiming a name wins,
-// and the group argument never decided anything.
+// The name index is precomputed, so these pin first-wins for the group-less
+// form; the group-scoped rules are pinned below.
 
-test("resolveVariantKey returns the first key claiming a name, not the last", () => {
+test("resolveVariantKey returns the first key claiming a name within the group", () => {
   const cache: PresetCache = {
     "Action/Smile": { preset: "smile" },
     "Pose/Smile": { preset: "smile" },
   };
-  // Both entries claim "smile"; the scan returned whichever came first, and in a
-  // real library 32 lowercased names are claimed by more than one key.
   assert.equal(
     PresetLogic.resolveVariantKey("pose", "smile", cache),
+    "Pose/Smile",
+  );
+  assert.equal(
+    PresetLogic.resolveVariantKey("action", "smile", cache),
     "Action/Smile",
   );
 });
@@ -340,20 +341,33 @@ test("resolveVariantKey returns the first key claiming a full key, not the last"
   );
 });
 
-test("resolveVariantKey's group argument does not change the result", () => {
+test("group-less variant lookup keeps first-wins on a full key", () => {
+  const cache: PresetCache = {
+    "Pose/Smile": { preset: "a" },
+    "pose/smile": { preset: "b" },
+  };
+  assert.equal(
+    PresetLogic.resolveVariantKey("", "POSE/SMILE", cache),
+    "Pose/Smile",
+  );
+});
+
+test("resolveVariantKey scopes a value to its group and never crosses paths", () => {
   const cache: PresetCache = {
     "Action/Smile": { preset: "smile" },
     "Pose/Smile": { preset: "smile" },
   };
-  // The scan's group clause also required `presetName === val`, which the clause
-  // before it already covered - so it could never decide anything, and a group
-  // match must not be preferred over cache order.
-  for (const group of ["", "action", "pose", "zzz"]) {
-    assert.equal(
-      PresetLogic.resolveVariantKey(group, "smile", cache),
-      "Action/Smile",
-    );
-  }
+  assert.equal(
+    PresetLogic.resolveVariantKey("", "smile", cache),
+    "Action/Smile",
+    "with no group the global first-wins name index still applies",
+  );
+  assert.equal(PresetLogic.resolveVariantKey("zzz", "smile", cache), null);
+  assert.equal(
+    PresetLogic.resolveVariantKey("zzz", "Pose/Smile", cache),
+    "Pose/Smile",
+    "an explicit full key still names its entry directly",
+  );
 });
 
 test("resolveVariantKey still resolves a key that carries no preset", () => {
@@ -363,6 +377,127 @@ test("resolveVariantKey still resolves a key that carries no preset", () => {
     PresetLogic.resolveVariantKey("color", "red", cache),
     "Color/Red",
   );
+});
+
+// --- group-scoped variant resolution (synthetic overlaps) ---
+
+const GROUP_CACHE: PresetCache = {
+  "b/thing": { preset: "generic body" },
+  "a/thing": { preset: "<lora:c thing:1>" },
+  "wear/thing": { preset: "generic socks" },
+  "prop/banner/thing": { preset: "generic banner" },
+  "_/config/append/b": { preset: "\\(suffix\\)" },
+};
+
+test("a variant value only comes from the named group, not a same-named preset elsewhere", () => {
+  assert.equal(
+    PresetLogic.resolveVariantKey("a", "thing", GROUP_CACHE),
+    "a/thing",
+  );
+  assert.equal(
+    PresetLogic.resolveVariantKey("wear", "thing", GROUP_CACHE),
+    "wear/thing",
+  );
+  assert.equal(
+    PresetLogic.resolveVariantKey("b", "thing", GROUP_CACHE),
+    "b/thing",
+  );
+  assert.equal(PresetLogic.resolveVariantKey("nope", "thing", GROUP_CACHE), null);
+  assert.equal(
+    PresetLogic.resolveVariantKey("A", "THING", GROUP_CACHE),
+    "a/thing",
+    "group and value matching stay case-insensitive",
+  );
+});
+
+test("prefix and suffix group names both find a nested preset", () => {
+  assert.equal(
+    PresetLogic.resolveVariantKey("prop/banner", "thing", GROUP_CACHE),
+    "prop/banner/thing",
+  );
+  assert.equal(
+    PresetLogic.resolveVariantKey("banner", "thing", GROUP_CACHE),
+    "prop/banner/thing",
+  );
+  assert.equal(
+    PresetLogic.resolveVariantKey("config/append", "b", GROUP_CACHE),
+    null,
+    "folder config entries are not variant presets",
+  );
+});
+
+test("an explicit full key still names a preset outside the group", () => {
+  assert.equal(
+    PresetLogic.resolveVariantKey("a", "wear/thing", GROUP_CACHE),
+    "wear/thing",
+  );
+});
+
+test("a library-qualified group keeps its owner filter under the group rule", () => {
+  const cache: PresetCache = {
+    "wear/thing": { preset: "main body" },
+    "socks#wear/thing": { preset: "socks body" },
+  };
+  Object.defineProperty(cache, "main#wear/thing", {
+    value: cache["wear/thing"],
+    enumerable: false,
+  });
+  assert.equal(
+    PresetLogic.resolveVariantKey("socks#wear", "thing", cache),
+    "socks#wear/thing",
+  );
+  assert.equal(
+    PresetLogic.resolveVariantKey("main#wear", "thing", cache),
+    "wear/thing",
+  );
+  assert.equal(
+    PresetLogic.resolveVariantKey("ghost#wear", "thing", cache),
+    null,
+  );
+});
+
+test("folder append is applied once when a body contains a same-named variant", () => {
+  const wrapped: PresetCache = {
+    "a/thing": { preset: "<lora:c thing:1>" },
+    "b/thing": { preset: "{a:thing} thing" },
+    "_/config/append/b": { preset: "\\(suffix\\)" },
+  };
+  assert.equal(
+    PresetLogic.expandRecursively("b/thing", wrapped),
+    "<lora:c thing:1> thing \\(suffix\\)",
+  );
+  const chip = PresetLogic.parseBasketChip(
+    {
+      styleKey: "b/thing",
+      item: wrapped["b/thing"],
+      subArray: ["b/thing"],
+      startIndex: 0,
+      endIndex: 1,
+    },
+    wrapped,
+    new RollManager(),
+  );
+  assert.equal(
+    chip.chipExpanded,
+    "<lora:c thing:1> thing \\(suffix\\)",
+  );
+});
+
+test("a nested body keeps a tag with spaces in its name intact", () => {
+  const cache: PresetCache = {
+    "a/thing": { preset: "<lora:c thing:1> thing" },
+    "b/thing": { preset: "{a:thing} thing" },
+  };
+  assert.equal(
+    PresetLogic.expandRecursively("b/thing", cache),
+    "<lora:c thing:1> thing thing",
+  );
+});
+
+test("a self-referential variant emits its value instead of re-expanding its body", () => {
+  const selfRef: PresetCache = { "a/thing": { preset: "{a:thing} thing" } };
+  const result = PresetLogic.expandRecursively("a/thing", selfRef);
+  assert.equal(result, "thing thing");
 });
 
 // --- escapeRegExp ---

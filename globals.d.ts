@@ -152,6 +152,7 @@ type CacheDerived = {
   groupIndex?: Map<string, string[]>;
   ownerIndex?: Map<string, string>;
   libraryVariantIndex?: Map<string, Map<string, string>>;
+  groupVariantIndexes?: Map<string, Map<string, string>>;
   presetMatchIndex?: Map<string, ChipLookupEntry>;
   presetMatchIndexLower?: Map<string, ChipLookupEntry>;
   variantKeyIndex?: Map<string, string>;

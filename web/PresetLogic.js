@@ -192,31 +192,6 @@ function buildOwnerIndex(cache) {
 }
 
 /**
- * Per-library variant lookups, so `{lib#folder:value}` resolves a value the way
- * that library names it instead of falling through to a plain winner.
- * @param {PresetCache} cache
- * @param {Map<string, string>} owners
- * @returns {Map<string, Map<string, string>>}
- */
-function buildLibraryVariantIndex(cache, owners) {
-  /** @type {Map<string, Map<string, string>>} */
-  const byLibrary = new Map();
-  for (const key of Object.getOwnPropertyNames(cache)) {
-    const libraryId = owners.get(key) ?? DEFAULT_LIBRARY_ID;
-    let index = byLibrary.get(libraryId);
-    if (!index) {
-      index = new Map();
-      byLibrary.set(libraryId, index);
-    }
-    const lowerKey = key.toLowerCase();
-    if (!index.has(lowerKey)) index.set(lowerKey, key);
-    const name = getPresetName(key).toLowerCase();
-    if (name && !index.has(name)) index.set(name, key);
-  }
-  return byLibrary;
-}
-
-/**
  * Maps every string that names a cache entry to that entry, for
  * findPresetMatch.
  *
@@ -520,12 +495,11 @@ const PresetLogic = {
   },
 
   /**
-   * Resolves a target variant key within the cache.
-   *
-   * `groupName` is kept for its call sites but does not affect the result - see
-   * `buildVariantKeyIndex` for why the group clause in the replaced scan could
-   * never decide anything. A `lib#` qualifier on the group is different: it
-   * scopes an unqualified value to that library's own entries.
+   * Resolves a target variant key within the cache. An explicit value (a full
+   * key, possibly `lib#`-qualified) always names its entry directly. Otherwise
+   * `{group:value}` only considers presets in that group's folder path - a
+   * preset with the same name elsewhere is not a variant of this group. With
+   * no group name, the old global first-wins name index still applies.
    *
    * @param {string} groupName - Group context, optionally `lib#`-qualified.
    * @param {string} val - Variant value to match.
@@ -537,34 +511,63 @@ const PresetLogic = {
     const groupSplit = PresetLogic.splitQualifiedKey(groupName || "");
     const valSplit = PresetLogic.splitQualifiedKey(val);
 
-    if (groupSplit.libraryId && !valSplit.libraryId) {
-      const derived = derivedFor(cache);
-      if (!derived.ownerIndex) derived.ownerIndex = buildOwnerIndex(cache);
-      if (!derived.libraryVariantIndex) {
-        derived.libraryVariantIndex = buildLibraryVariantIndex(
-          cache,
-          derived.ownerIndex,
-        );
-      }
-      const index = derived.libraryVariantIndex.get(
-        groupSplit.libraryId.toLowerCase(),
-      );
-      return index?.get(val.toLowerCase()) ?? null;
-    }
-
     if (cache[val]) return val;
     if (valSplit.libraryId && cache[valSplit.key]) return val;
 
     const derived = derivedFor(cache);
-    if (!derived.variantKeyIndex) {
-      derived.variantKeyIndex = buildVariantKeyIndex(cache);
+    const group = groupSplit.key.trim().toLowerCase().replace(/\s+/g, "_");
+    if (!group) {
+      if (!derived.variantKeyIndex) {
+        derived.variantKeyIndex = buildVariantKeyIndex(cache);
+      }
+      return derived.variantKeyIndex.get(val.toLowerCase()) ?? null;
     }
-    const hit =
-      derived.variantKeyIndex.get(val.toLowerCase()) ??
+
+    if (!derived.groupVariantIndexes) derived.groupVariantIndexes = new Map();
+    const library = groupSplit.libraryId?.toLowerCase();
+    const indexKey = library ? `${library}#${group}` : group;
+    let index = derived.groupVariantIndexes.get(indexKey);
+    if (!index) {
+      if (library && !derived.ownerIndex) {
+        derived.ownerIndex = buildOwnerIndex(cache);
+      }
+      index = new Map();
+      for (const key of Object.getOwnPropertyNames(cache)) {
+        if (
+          key.startsWith("_/config/prepend") ||
+          key.startsWith("_/config/append")
+        ) {
+          continue;
+        }
+        if (
+          library &&
+          (derived.ownerIndex?.get(key) ?? DEFAULT_LIBRARY_ID).toLowerCase() !==
+            library
+        ) {
+          continue;
+        }
+        const folder = getPresetFolder(key).toLowerCase();
+        if (
+          folder !== group &&
+          !folder.startsWith(group + "/") &&
+          !folder.endsWith("/" + group)
+        ) {
+          continue;
+        }
+        const lowerKey = key.toLowerCase();
+        if (!index.has(lowerKey)) index.set(lowerKey, key);
+        const name = getPresetName(key).toLowerCase();
+        if (name && !index.has(name)) index.set(name, key);
+      }
+      derived.groupVariantIndexes.set(indexKey, index);
+    }
+    return (
+      index.get(val.toLowerCase()) ??
       (valSplit.libraryId
-        ? derived.variantKeyIndex.get(valSplit.key.toLowerCase())
-        : null);
-    return hit ?? null;
+        ? index.get(valSplit.key.toLowerCase())
+        : null) ??
+      null
+    );
   },
 
   getAllVariants: (
@@ -663,7 +666,9 @@ const PresetLogic = {
               baseVal;
             const item = cache?.[selectedKey];
             if (item && item.preset) {
-              if (seen.has(selectedKey)) return item.preset;
+              // A preset that references its own variant would reintroduce the
+          // same token under the folder wrapper and duplicate its text.
+          if (seen.has(selectedKey)) return baseVal;
               const newSeen = new Set(seen);
               newSeen.add(selectedKey);
               let wrappedPreset = PresetLogic.getWrappedPreset(

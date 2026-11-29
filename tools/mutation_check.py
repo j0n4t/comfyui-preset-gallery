@@ -600,11 +600,19 @@ MUTATIONS = [
      "    const split = PresetLogic.splitQualifiedKey(key);\n"
      "    if (!split.libraryId) continue;",
      "tests/unit/preset_logic.test.ts"),
-    # Explicit picks follow the group's library too; indexing every key under
-    # the default library makes `{socks#wear:ankle}` unresolvable.
+    # Explicit picks follow the group's library too; dropping the owner filter
+    # makes `{socks#wear:ankle}` fall through to another library's entry.
     ("web/PresetLogic.js",
-     "    const libraryId = owners.get(key) ?? DEFAULT_LIBRARY_ID;",
-     "    const libraryId = DEFAULT_LIBRARY_ID;",
+     "        if (\n"
+     "          library &&\n"
+     "          (derived.ownerIndex?.get(key) ?? DEFAULT_LIBRARY_ID).toLowerCase() !==\n"
+     "            library\n"
+     "        ) {\n"
+     "          continue;\n"
+     "        }",
+     "        if (false) {\n"
+     "          continue;\n"
+     "        }",
      "tests/unit/preset_logic.test.ts"),
     # The match index must keep the FIRST claimant; last-wins silently changes
     # which preset a chip resolves to, and 510 strings in a real library are
@@ -1372,6 +1380,35 @@ MUTATIONS = [
      "    return libraries.length",
      "    return libraries.length > 99",
      "tests/unit/preset_gallery_api.test.ts"),
+
+    # Group-scoped variant values must not resolve to a same-named preset in
+    # another path, and a self-reference must not re-expand its own body.
+    ("web/PresetLogic.js",
+     "        if (\n"
+     "          folder !== group &&\n"
+     "          !folder.startsWith(group + \"/\") &&\n"
+     "          !folder.endsWith(\"/\" + group)\n"
+     "        ) {\n"
+     "          continue;\n"
+     "        }",
+     "        if (false) {\n"
+     "          continue;\n"
+     "        }",
+     "tests/unit/preset_logic.test.ts"),
+    ("web/PresetLogic.js",
+     "        const lowerKey = key.toLowerCase();\n"
+     "        if (!index.has(lowerKey)) index.set(lowerKey, key);",
+     "        const lowerKey = key.toLowerCase();\n"
+     "        if (true) index.set(lowerKey, key);",
+     "tests/unit/preset_logic.test.ts"),
+    ("web/PresetLogic.js",
+     "          key.startsWith(\"_/config/append\")",
+     "          key.startsWith(\"_/config/append-off\")",
+     "tests/unit/preset_logic.test.ts"),
+    ("web/PresetLogic.js",
+     "          if (seen.has(selectedKey)) return baseVal;",
+     "          if (false) return baseVal;",
+     "tests/unit/preset_logic.test.ts"),
 ]
 
 
