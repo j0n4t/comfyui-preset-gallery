@@ -1363,6 +1363,24 @@ MUTATIONS = [
      "  const group = (groupRaw || \"\").trim().toLowerCase().replace(/\\s+/g, \"_\");",
      "  const group = (groupRaw || \"\").trim().toLowerCase().replace(/\\s+/g, \"-\");",
      "tests/unit/chip_actions.test.ts"),
+
+    # The shared tab picker validates checked indexes and escapes labels.
+    ("web/TabPicker.js",
+     "              if (index >= 0 && index < tabs.length) selected.push(index);",
+     "              if (true) selected.push(index);",
+     "tests/unit/tab_picker.test.ts"),
+    ("web/TabPicker.js",
+     "              if (!input.checked) return;",
+     "              if (false) return;",
+     "tests/unit/tab_picker.test.ts"),
+    ("web/TabPicker.js",
+     "  return confirmed ? selected : null;",
+     "  return selected;",
+     "tests/unit/tab_picker.test.ts"),
+    ("web/TabPicker.js",
+     "        <span>${PresetDOM.escapeHTML(tab.title || `Tab ${index + 1}`)}</span>",
+     "        <span>${tab.title || `Tab ${index + 1}`}</span>",
+     "tests/unit/tab_picker.test.ts"),
 ]
 
 

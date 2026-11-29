@@ -6,6 +6,7 @@ import PresetBasketTabs from "./PresetBasketTabs.js";
 import PresetDOM from "./PresetDOM.js";
 import PresetLogic from "./PresetLogic.js";
 import ChipActions from "./ChipActions.js";
+import pickTabs from "./TabPicker.js";
 import ChipProjection from "./ChipProjection.js";
 import RawTextareaManager from "./RawTextareaManager.js";
 import YAMLUtils from "./YAMLUtils.js";
@@ -839,61 +840,11 @@ export default class PresetBasket {
   async exportTabs() {
     const { default: ModalUtils } = await import("./ModalUtils.js");
 
-    const tabRows = this.tabState.tabs
-      .map(
-        (tab, index) => `
-      <label style="display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer;">
-        <input type="checkbox" data-tab-index="${index}" checked />
-        <span>${PresetDOM.escapeHTML(tab.title || `Tab ${index + 1}`)}</span>
-      </label>
-    `,
-      )
-      .join("");
-
-    /** @type {number[]} */
-    let selectedIndexes = [];
-    /** @type {HTMLElement | null} */
-    let modalRef = null;
-    const result = await ModalUtils.show({
+    const selectedIndexes = await pickTabs(ModalUtils, this.tabState.tabs, {
       title: "Export Tabs",
-      expand: true,
-      content: `
-        <div style="max-height: 300px; overflow-y: auto;">
-          ${tabRows}
-        </div>
-      `,
-      buttons: [
-        { text: "Cancel", closeOnFinish: true, callback: () => null },
-        {
-          text: "Export",
-          isDefault: true,
-          closeOnFinish: true,
-          callback: () => {
-            if (modalRef) {
-              modalRef
-                .querySelectorAll("input[type=checkbox]")
-                .forEach((checkbox) => {
-                  if (/** @type {HTMLInputElement} */ (checkbox).checked) {
-                    const index = Number(
-                      /** @type { HTMLInputElement } */ (checkbox).dataset
-                        .tabIndex,
-                    );
-                    if (index >= 0 && index < this.tabState.tabs.length) {
-                      selectedIndexes.push(index);
-                    }
-                  }
-                });
-            }
-            return true;
-          },
-        },
-      ],
-      onOpen: (modal) => {
-        modalRef = modal;
-      },
+      action: "Export",
     });
-
-    if (!result) return;
+    if (!selectedIndexes) return;
 
     if (selectedIndexes.length === 0) {
       await ModalUtils.alert("No tabs selected for export.");
@@ -955,62 +906,12 @@ export default class PresetBasket {
         return;
       }
 
-      const tabRows = data.tabs
-        .map(
-          (/** @type {{ title: any; }} */ tab, /** @type {number} */ index) => `
-        <label style="display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer;">
-          <input type="checkbox" data-tab-index="${index}" checked />
-          <span>${PresetDOM.escapeHTML(tab.title || `Tab ${index + 1}`)}</span>
-        </label>
-      `,
-        )
-        .join("");
-
-      /** @type {BasketTab[]} */
-      let selectedTabs = [];
-      /** @type {HTMLDivElement | null} */
-      let modalRef = null;
-      const result = await ModalUtils.show({
+      const selectedIndexes = await pickTabs(ModalUtils, data.tabs, {
         title: "Import Tabs",
-        expand: true,
-        content: `
-          <div style="max-height: 300px; overflow-y: auto;">
-            ${tabRows}
-          </div>
-        `,
-        buttons: [
-          { text: "Cancel", closeOnFinish: true, callback: () => null },
-          {
-            text: "Import",
-            isDefault: true,
-            closeOnFinish: true,
-            callback: () => {
-              if (modalRef) {
-                selectedTabs = [];
-                modalRef
-                  .querySelectorAll("input[type=checkbox]")
-                  .forEach((checkbox) => {
-                    if (/** @type { HTMLInputElement } */ (checkbox).checked) {
-                      const index = Number(
-                        /** @type { HTMLInputElement } */ (checkbox).dataset
-                          .tabIndex,
-                      );
-                      if (index >= 0 && index < data.tabs.length) {
-                        selectedTabs.push(data.tabs[index]);
-                      }
-                    }
-                  });
-              }
-              return true;
-            },
-          },
-        ],
-        onOpen: (modal) => {
-          modalRef = modal;
-        },
+        action: "Import",
       });
-
-      if (!result) return;
+      if (!selectedIndexes) return;
+      const selectedTabs = selectedIndexes.map((index) => data.tabs[index]);
 
       if (selectedTabs.length === 0) {
         await ModalUtils.alert("No tabs selected for import.");
