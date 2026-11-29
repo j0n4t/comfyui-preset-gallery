@@ -1426,6 +1426,17 @@ MUTATIONS = [
      "  const shown = duplicates.slice(0, DISPLAY_LIMIT).join(\", \");",
      "  const shown = duplicates.join(\", \");",
      "tests/unit/duplicate_body_notice.test.ts"),
+    ("web/DuplicateBodyNotice.js",
+     "  if (!notice) {\n"
+     "    hint.hidden = true;",
+     "  if (false) {\n"
+     "    hint.hidden = true;",
+     "tests/unit/duplicate_body_notice.test.ts"),
+    ("web/PresetEditor.js",
+     "      if (this.dom.editor.classList.contains(\"no-image\")) this.renderPreview();\n"
+     "      this.refreshDuplicateHint();",
+     "      if (this.dom.editor.classList.contains(\"no-image\")) this.renderPreview();",
+     "tests/unit/preset_editor.test.ts"),
 ]
 
 

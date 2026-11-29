@@ -1,4 +1,5 @@
 import AutocompleteManager from "./AutocompleteManager.js";
+import DuplicateBodyNotice from "./DuplicateBodyNotice.js";
 import PresetAutocomplete from "./PresetAutocomplete.js";
 import ModalUtils from "./ModalUtils.js";
 import PresetDOM from "./PresetDOM.js";
@@ -66,8 +67,24 @@ export default class PresetEditor {
       },
     );
 
+    this.duplicateHint = document.createElement("div");
+    this.duplicateHint.className = "j0n4t-pg-duplicate-hint";
+    this.duplicateHint.hidden = true;
+    this.dom.inpPreset?.insertAdjacentElement("afterend", this.duplicateHint);
+    this.refreshDuplicateHint();
+
     this.bindEvents();
     this.initFolderAutocomplete();
+  }
+
+  refreshDuplicateHint() {
+    if (!this.duplicateHint) return;
+    DuplicateBodyNotice.refreshHint(
+      this.duplicateHint,
+      this.context.cache,
+      this.dom.inpPreset.value,
+      this.currentMode === "edit" ? this.editingKey : null,
+    );
   }
 
   renderPreview() {
@@ -140,6 +157,7 @@ export default class PresetEditor {
     this.dom.inpName.value = "";
     this.dom.inpFolder.value = "";
     this.dom.inpPreset.value = "";
+    this.refreshDuplicateHint();
     this.rawPresetManager.updateHighlights();
     this.resetImageState();
     this.updateBanner();
@@ -175,6 +193,7 @@ export default class PresetEditor {
         ? `${ownerLib}#${folder}`
         : folder;
     this.dom.inpPreset.value = this.context.cache[styleKey].preset || "";
+    this.refreshDuplicateHint();
     this.rawPresetManager.updateHighlights(styleKey);
 
     if (this.context.cache[styleKey].filename) {
@@ -341,6 +360,7 @@ export default class PresetEditor {
     this.currentMode = "edit";
     this.isSaved = true;
     await this.context.loadGallery();
+    this.refreshDuplicateHint();
     this.context.updateWidgetValue(selections);
     this.updateBanner();
   }
@@ -372,6 +392,7 @@ export default class PresetEditor {
         this.updateBanner();
       }
       if (this.dom.editor.classList.contains("no-image")) this.renderPreview();
+      this.refreshDuplicateHint();
     };
 
     this.dom.inpName.addEventListener("input", markDirty);

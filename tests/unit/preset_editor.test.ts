@@ -381,6 +381,25 @@ test("openPreset with a plain key owned by the main library leaves the folder un
   );
 });
 
+test("a duplicate body shows an inline note under the preset textarea", () => {
+  const dom = makeDom();
+  const { editor } = makeEditor(dom);
+  editor.context.cache = {
+    ...CACHE,
+    "faces/twin": { preset: "portrait, solo" },
+  };
+  editor.openPreset("faces/portrait");
+
+  const hint = dom.inpPreset.nextElementSibling;
+  assert.ok(hint?.classList.contains("j0n4t-pg-duplicate-hint"));
+  assert.equal((hint as HTMLElement).hidden, false);
+  assert.ok(hint?.textContent?.includes("faces/twin"));
+
+  dom.inpPreset.value = "unique text";
+  dom.inpPreset.dispatchEvent(new Event("input", { bubbles: true }));
+  assert.equal((hint as HTMLElement).hidden, true);
+});
+
 test("folder autocomplete preserves a typed library qualifier", () => {
   document
     .querySelectorAll(".j0n4t-pg-folder-autocomplete-popup")

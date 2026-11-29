@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import "./dom-harness.ts";
 import DuplicateBodyNotice from "../../web/DuplicateBodyNotice.js";
 
 const { findBodyDuplicates, formatBodyNotice } = DuplicateBodyNotice;
@@ -46,6 +47,28 @@ test("an empty body has no duplicates", () => {
     findBodyDuplicates({ "a/thing": { preset: "x" } }, "   "),
     [],
   );
+});
+
+test("refreshHint shows details only while a duplicate exists", () => {
+  const hint = document.createElement("div");
+  const cache: PresetCache = {
+    "a/thing": { preset: "shared" },
+    "b/thing": { preset: "shared" },
+  };
+  DuplicateBodyNotice.refreshHint(hint, cache, "unique", "new/thing");
+  assert.equal(hint.hidden, true);
+
+  DuplicateBodyNotice.refreshHint(hint, cache, "SHARED", "new/thing");
+  assert.equal(hint.hidden, false);
+  assert.equal(
+    hint.querySelector("summary")?.textContent,
+    "Duplicate body — details",
+  );
+  assert.ok(hint.textContent?.includes("a/thing, b/thing"));
+
+  DuplicateBodyNotice.refreshHint(hint, cache, "", "new/thing");
+  assert.equal(hint.hidden, true);
+  assert.equal(hint.childElementCount, 0);
 });
 
 test("the notice lists keys, names the first claimant and caps long lists", () => {
