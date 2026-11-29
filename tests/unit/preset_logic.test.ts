@@ -410,6 +410,20 @@ test("a variant value only comes from the named group, not a same-named preset e
   );
 });
 
+test("a middle path segment is a valid group for variant values too", () => {
+  const cache: PresetCache = {
+    "a/b/c/thing": { preset: "nested thing" },
+  };
+  assert.equal(
+    PresetLogic.resolveVariantKey("b", "thing", cache),
+    "a/b/c/thing",
+  );
+  assert.equal(
+    PresetLogic.resolveVariantKey("b/c", "thing", cache),
+    "a/b/c/thing",
+  );
+});
+
 test("prefix and suffix group names both find a nested preset", () => {
   assert.equal(
     PresetLogic.resolveVariantKey("prop/banner", "thing", GROUP_CACHE),
@@ -671,9 +685,11 @@ test("getGroupMatches matches a middle segment of a deeper folder", () => {
     "A/B/C/One": { preset: "p" },
     "A/B/C/Two": { preset: "p" },
   };
-  // The folder is "a/b/c", so "b" is a middle segment: neither a prefix nor a
-  // suffix, and the predicate does not match it.
-  assert.deepEqual(PresetLogic.getGroupMatches("b", cache), []);
+  // Every contiguous run of folder segments is a group name: "b" is one.
+  assert.deepEqual(PresetLogic.getGroupMatches("b", cache), [
+    "A/B/C/One",
+    "A/B/C/Two",
+  ]);
   assert.deepEqual(PresetLogic.getGroupMatches("a/b", cache), [
     "A/B/C/One",
     "A/B/C/Two",

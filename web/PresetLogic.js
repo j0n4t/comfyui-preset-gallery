@@ -112,14 +112,26 @@ function bucketCandidatesByFirstChar(candidates) {
 }
 
 /**
+ * True when `group` is a contiguous run of segments in a folder path. A middle
+ * segment (`b` in `a/b/c`) is a group name like any prefix or suffix.
+ * @param {string} folder
+ * @param {string} group
+ * @returns {boolean}
+ */
+function folderHasGroup(folder, group) {
+  if (!folder || !group) return false;
+  const segments = folder.toLowerCase().split("/");
+  const wanted = group.toLowerCase().split("/");
+  for (let i = 0; i <= segments.length - wanted.length; i++) {
+    if (wanted.every((segment, j) => segments[i + j] === segment)) return true;
+  }
+  return false;
+}
+
+/**
  * Maps every group name that could be asked for to the keys it matches, in
- * cache order.
- *
- * getGroupMatches' predicate is `folder === group`, `folder` starts with
- * `group + "/"`, or `folder` ends with `"/" + group` - so the group names that
- * can match a folder are its path prefixes and suffixes. Enumerating them once
- * per key turns each later lookup into a map hit, instead of rescanning the
- * whole cache and recomputing every key's folder.
+ * cache order. Every contiguous run of a folder's segments is a group name,
+ * which is enumerated once per key so later lookups become map hits.
  *
  * Order is preserved exactly: keys are appended in `Object.keys` order, and
  * that order decides which preset a roll selects.
@@ -148,9 +160,10 @@ function buildGroupIndex(cache) {
     // A Set so a repeated segment (`a/a`) cannot add the key twice.
     /** @type {Set<string>} */
     const groups = new Set();
-    for (let i = 1; i <= segments.length; i++) {
-      groups.add(segments.slice(0, i).join("/"));
-      groups.add(segments.slice(segments.length - i).join("/"));
+    for (let start = 0; start < segments.length; start++) {
+      for (let end = start + 1; end <= segments.length; end++) {
+        groups.add(segments.slice(start, end).join("/"));
+      }
     }
 
     for (const group of groups) {
@@ -543,14 +556,7 @@ const PresetLogic = {
         ) {
           continue;
         }
-        const folder = getPresetFolder(key).toLowerCase();
-        if (
-          folder !== group &&
-          !folder.startsWith(group + "/") &&
-          !folder.endsWith("/" + group)
-        ) {
-          continue;
-        }
+        if (!folderHasGroup(getPresetFolder(key), group)) continue;
         const lowerKey = key.toLowerCase();
         if (!index.has(lowerKey)) index.set(lowerKey, key);
         const name = getPresetName(key).toLowerCase();

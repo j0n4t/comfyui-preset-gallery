@@ -555,12 +555,13 @@ MUTATIONS = [
      "      Object.keys(cache).forEach((k) => PresetLogic.getWrappedPreset(k, cache[k]?.preset || \"\", cache));\n"
      "      claim(item.preset);",
      "tests/unit/preset_logic.perf.test.ts"),
-    # The group index enumerates a folder's prefixes AND suffixes. Dropping the
-    # suffixes silently loses every group named after a leaf folder.
+    # The group index enumerates every contiguous run of folder segments.
+    # Keeping only prefixes loses middle and suffix group names.
     ("web/PresetLogic.js",
-     "      groups.add(segments.slice(0, i).join(\"/\"));\n"
-     "      groups.add(segments.slice(segments.length - i).join(\"/\"));",
-     "      groups.add(segments.slice(0, i).join(\"/\"));",
+     "    for (let start = 0; start < segments.length; start++) {\n"
+     "      for (let end = start + 1; end <= segments.length; end++) {",
+     "    for (let start = 0; start < 1; start++) {\n"
+     "      for (let end = start + 1; end <= segments.length; end++) {",
      "tests/unit/preset_logic.test.ts"),
     # The index is shared between calls, so the result must be a copy - callers
     # sort it in place.
@@ -1374,16 +1375,8 @@ MUTATIONS = [
     # Group-scoped variant values must not resolve to a same-named preset in
     # another path, and a self-reference must not re-expand its own body.
     ("web/PresetLogic.js",
-     "        if (\n"
-     "          folder !== group &&\n"
-     "          !folder.startsWith(group + \"/\") &&\n"
-     "          !folder.endsWith(\"/\" + group)\n"
-     "        ) {\n"
-     "          continue;\n"
-     "        }",
-     "        if (false) {\n"
-     "          continue;\n"
-     "        }",
+     "        if (!folderHasGroup(getPresetFolder(key), group)) continue;",
+     "        if (false) continue;",
      "tests/unit/preset_logic.test.ts"),
     ("web/PresetLogic.js",
      "        const lowerKey = key.toLowerCase();\n"
@@ -1405,6 +1398,11 @@ MUTATIONS = [
      "      if (!exact.has(trimmed)) exact.set(trimmed, entry);",
      "      exact.set(trimmed, entry);",
      "tests/unit/chip_projection.test.ts"),
+    # Variant group scoping uses the same contiguous-segment rule as rolls.
+    ("web/PresetLogic.js",
+     "    if (wanted.every((segment, j) => segments[i + j] === segment)) return true;",
+     "    if (i === 0 && wanted.every((segment, j) => segments[i + j] === segment)) return true;",
+     "tests/unit/preset_logic.test.ts"),
 ]
 
 
