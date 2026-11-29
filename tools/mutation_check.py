@@ -1403,6 +1403,29 @@ MUTATIONS = [
      "    if (wanted.every((segment, j) => segments[i + j] === segment)) return true;",
      "    if (i === 0 && wanted.every((segment, j) => segments[i + j] === segment)) return true;",
      "tests/unit/preset_logic.test.ts"),
+
+    # The duplicate-body notice must match case-insensitively, skip the entry
+    # being saved and config/alias spellings, and cap the displayed keys.
+    ("web/DuplicateBodyNotice.js",
+     "  const normalized = (body || \"\").trim().toLowerCase();",
+     "  const normalized = (body || \"\").trim();",
+     "tests/unit/duplicate_body_notice.test.ts"),
+    ("web/DuplicateBodyNotice.js",
+     "    if (key === ownKey) continue;",
+     "    if (false) continue;",
+     "tests/unit/duplicate_body_notice.test.ts"),
+    ("web/DuplicateBodyNotice.js",
+     '    if (key.startsWith("_/config/")) continue;',
+     "    if (false) continue;",
+     "tests/unit/duplicate_body_notice.test.ts"),
+    ("web/DuplicateBodyNotice.js",
+     "    if (descriptor && !descriptor.enumerable) continue;",
+     "    if (false) continue;",
+     "tests/unit/duplicate_body_notice.test.ts"),
+    ("web/DuplicateBodyNotice.js",
+     "  const shown = duplicates.slice(0, DISPLAY_LIMIT).join(\", \");",
+     "  const shown = duplicates.join(\", \");",
+     "tests/unit/duplicate_body_notice.test.ts"),
 ]
 
 
