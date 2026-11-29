@@ -66,7 +66,6 @@ type AutocompleteConfig = {
   group: string;
   gIndex: number;
   matches: string[];
-  groupRegex: RegExp;
 };
 
 /** Evaluated pure data structure of a chip (free of HTML strings). */

@@ -156,12 +156,6 @@ export default class ChipMenuManager {
           if (matches.length > 0) {
             matches.sort((a, b) => a.localeCompare(b));
 
-            const escapedGroup = PresetDOM.escapeHTML(groupName).replace(
-              /[.*+?^${}()|[\]\\]/g,
-              "\\$&",
-            );
-            const groupRegex = new RegExp(`(^|/)${escapedGroup}(/|$)`, "i");
-
             const isNullSelected =
               currentSelectedVal &&
               PresetLogic.isVirtualNull(currentSelectedVal);
@@ -191,7 +185,6 @@ export default class ChipMenuManager {
               group: groupRaw,
               gIndex: gIndex,
               matches: matches,
-              groupRegex: groupRegex,
             });
           }
         },
