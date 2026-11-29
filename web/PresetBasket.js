@@ -1296,12 +1296,7 @@ export default class PresetBasket {
         const current = this.context.getSelectedArray();
         const index = Number(focusedChip.dataset.index);
         if (index >= 0 && index < current.length) {
-          const token = current[index];
-          const disabled = PresetLogic.isTildeDisabled(token);
-          current[index] = disabled
-            ? PresetLogic.unwrapTilde(token)
-            : `~${token}~`;
-          this.context.updateWidgetValue([...current]);
+          ChipActions.toggleDisabled(this.context, [index]);
           // The basket re-rendered and detached the old node; immediately
           // re-focus the chip (via its index) so pressing "d" again toggles
           // without a separate click.
@@ -1405,10 +1400,11 @@ export default class PresetBasket {
           e.preventDefault();
           const startIndex = Number(chip.dataset.start);
           const endIndex = Number(chip.dataset.end);
-          const selections = this.context.getSelectedArray();
-          if (startIndex >= 0 && endIndex <= selections.length) {
-            selections.splice(startIndex, endIndex - startIndex);
-            this.context.updateWidgetValue(selections);
+          if (
+            startIndex >= 0 &&
+            endIndex <= this.context.getSelectedArray().length
+          ) {
+            ChipActions.deleteSelection(this.context, startIndex, endIndex);
             this.chipMenuManager.close(false);
             this.focusChip(startIndex);
           }
@@ -1445,42 +1441,25 @@ export default class PresetBasket {
           if (action) {
             e.stopPropagation();
             e.preventDefault();
-            const styleKey = chip.dataset.id || "";
-            const {
-              core: coreKey,
-              weight: currentWeight,
-              isWeighted,
-            } = PresetLogic.parseWeight(styleKey);
             const startIndex = Number(chip.dataset.start);
             const endIndex = Number(chip.dataset.end);
-            const item = this.context.cache[coreKey];
 
             if (action === "swap") {
-              let editVal = this.context.cache[coreKey]?.preset || coreKey;
-              if (isWeighted && editVal)
-                editVal = `(${editVal}:${currentWeight})`;
-              this.inlineEditorManager.spawn(
+              ChipActions.swapPreset(
+                this.context,
+                this,
                 chip,
-                editVal,
                 startIndex,
                 endIndex,
               );
             } else if (action === "edit") {
-              if (item) {
-                this.context.openEditorForPreset(coreKey, true);
-              } else {
-                let editVal = styleKey;
-                const rawPreset = chip.dataset.preset;
-                if (isWeighted && rawPreset)
-                  editVal = `(${rawPreset}:${currentWeight})`;
-                else if (rawPreset) editVal = rawPreset;
-                this.inlineEditorManager.spawn(
-                  chip,
-                  editVal,
-                  startIndex,
-                  endIndex,
-                );
-              }
+              ChipActions.editPreset(
+                this.context,
+                this,
+                chip,
+                startIndex,
+                endIndex,
+              );
             } else if (action === "locate") {
               ChipActions.locatePreset(this.context, this, chip);
             } else if (action === "create") {
@@ -1821,13 +1800,8 @@ export default class PresetBasket {
     const rawToken = currentList
       .slice(Number(chip.dataset.start), Number(chip.dataset.end))
       .join(", ");
-    if (this.context.pinnedChips?.has(rawToken)) {
-      this.context.pinnedChips.delete(rawToken);
-      chip.classList.remove("pinned");
-    } else {
-      this.context.pinnedChips?.add(rawToken);
-      chip.classList.add("pinned");
-    }
+    const pinned = ChipActions.togglePin(this.context, rawToken);
+    chip.classList.toggle("pinned", pinned);
     this.context.savePins();
     this.saveCurrentState();
   }
@@ -1966,39 +1940,17 @@ export default class PresetBasket {
    * @param {number} index
    */
   toggleChipDisabled(index) {
-    const current = this.context.getSelectedArray();
-    if (index < 0 || index >= current.length) return;
-    const token = current[index];
-    const disabled = PresetLogic.isTildeDisabled(token);
-    const next = disabled ? PresetLogic.unwrapTilde(token) : `~${token}~`;
-    // A tilde toggle renames the chip's key, so move any pin with it. If the
-    // pin stayed on the old key it would be lost the moment the token changed.
-    this.context.transferPin(token, next);
-    current[index] = next;
-    this.context.updateWidgetValue([...current]);
+    ChipActions.toggleDisabled(this.context, [index]);
   }
 
   /**
    * Toggle the disabled state of every currently selected chip.
    */
   toggleDisabledSelected() {
-    const current = this.context.getSelectedArray();
-    const { selected } = this.selection;
-    const next = current.map((t, i) =>
-      selected.has(i)
-        ? PresetLogic.isTildeDisabled(t)
-          ? PresetLogic.unwrapTilde(t)
-          : `~${t}~`
-        : t,
+    ChipActions.toggleDisabled(
+      this.context,
+      Array.from(this.selection.selected),
     );
-    // A tilde toggle renames the chip's key, so move any pin with it. If the
-    // pin stayed on the old key it would be lost the moment any chip changed.
-    for (let i = 0; i < next.length; i++) {
-      if (next[i] !== current[i]) {
-        this.context.transferPin(current[i], next[i]);
-      }
-    }
-    this.context.updateWidgetValue(next);
   }
 
   /** @param {string} styleKey */

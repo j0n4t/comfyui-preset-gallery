@@ -94,53 +94,48 @@ export default class ChipMenuCommands {
     if (action === "pin") {
       const currentList = this.context.getSelectedArray();
       const rawToken = currentList.slice(startIndex, endIndex).join(", ");
-      if (this.context.pinnedChips?.has(rawToken)) {
-        this.context.pinnedChips.delete(rawToken);
-        chipElement.classList.remove("pinned");
-        actionEl.classList.remove("active-pin");
-        actionEl.querySelector("svg")?.setAttribute("fill", "none");
-        actionEl.title = "Pin";
-      } else {
-        this.context.pinnedChips?.add(rawToken);
-        chipElement.classList.add("pinned");
-        actionEl.classList.add("active-pin");
-        actionEl.querySelector("svg")?.setAttribute("fill", "currentColor");
-        actionEl.title = "Unpin";
-      }
+      const pinned = ChipActions.togglePin(this.context, rawToken);
+      chipElement.classList.toggle("pinned", pinned);
+      actionEl.classList.toggle("active-pin", pinned);
+      actionEl
+        .querySelector("svg")
+        ?.setAttribute("fill", pinned ? "currentColor" : "none");
+      actionEl.title = pinned ? "Unpin" : "Pin";
       this.context.savePins();
       this.basket.saveCurrentState();
       return false;
     }
 
     if (action === "toggle-weight") {
-      const wMod = /** @type {HTMLElement} */ (
-        popup.querySelector(".j0n4t-pg-weight-modifier")
-      );
-      if (!wMod) return false;
-      wMod.style.display = wMod.style.display === "none" ? "flex" : "none";
-      if (wMod.style.display === "flex") {
-        wMod.querySelector("input")?.focus();
-      }
+      ChipActions.toggleWeightPanel(popup);
       return false;
     }
 
     if (action === "weight-minus" || action === "weight-plus") {
-      const input = /** @type {HTMLInputElement} */ (
-        popup.querySelector(".j0n4t-pg-weight-input")
+      ChipActions.adjustWeight(
+        popup,
+        action === "weight-plus" ? 0.05 : -0.05,
       );
-      if (!input) return false;
-      let val = parseFloat(input.value) || 1.0;
-      val += action === "weight-plus" ? 0.05 : -0.05;
-      input.value = String(Number(val.toFixed(2)));
-      input.dispatchEvent(new Event("change", { bubbles: true }));
       return false;
     }
 
     if (action === "edit") {
-      this._editPreset(chipElement, startIndex, endIndex);
+      ChipActions.editPreset(
+        this.context,
+        this.basket,
+        chipElement,
+        startIndex,
+        endIndex,
+      );
       return true;
     } else if (action === "swap") {
-      this._swapPreset(chipElement, startIndex, endIndex);
+      ChipActions.swapPreset(
+        this.context,
+        this.basket,
+        chipElement,
+        startIndex,
+        endIndex,
+      );
       return true;
     } else if (action === "locate") {
       ChipActions.locatePreset(this.context, this.basket, chipElement);
@@ -149,22 +144,14 @@ export default class ChipMenuCommands {
       ChipActions.createPreset(this.context, chipElement);
       return true;
     } else if (action === "del") {
-      this._deleteSelection(startIndex, endIndex);
+      ChipActions.deleteSelection(this.context, startIndex, endIndex);
       return true;
     } else if (action === "disable") {
-      const current = this.context.getSelectedArray();
-      const next = [...current];
-      for (let i = startIndex; i < endIndex; i++) {
-        const token = next[i];
-        const disabled = PresetLogic.isTildeDisabled(token);
-        const nextToken = disabled
-          ? PresetLogic.unwrapTilde(token)
-          : `~${token}~`;
-        next[i] = nextToken;
-        // A tilde toggle renames the chip's key, so move any pin with it.
-        this.context.transferPin(token, nextToken);
-      }
-      this.context.updateWidgetValue(next);
+      const indexes = Array.from(
+        { length: Math.max(0, endIndex - startIndex) },
+        (_, i) => startIndex + i,
+      );
+      ChipActions.toggleDisabled(this.context, indexes);
       return false;
     }
     return true;
@@ -179,77 +166,8 @@ export default class ChipMenuCommands {
    * @returns {boolean} true when the popup should close with restoreFocus=true
    */
   onReroll(chipElement, rerollBtn, chipIndex, group, gIndex) {
-    this.basket.reRollChipGroup(chipIndex, group, gIndex);
+    ChipActions.rerollGroup(this.basket, chipIndex, group, gIndex);
     return true;
-  }
-
-  /**
-   * @param {HTMLElement} chipElement
-   * @param {number} startIndex
-   * @param {number} endIndex
-   */
-  _editPreset(chipElement, startIndex, endIndex) {
-    const styleKey = chipElement.dataset.id || "";
-    const {
-      core: coreKey,
-      weight: currentWeight,
-      isWeighted,
-    } = PresetLogic.parseWeight(styleKey);
-    const item = this.context.cache[coreKey];
-    if (item) {
-      this.context.openEditorForPreset(coreKey, true);
-      return;
-    }
-    const rawPreset = chipElement.dataset.preset;
-    let editVal = styleKey;
-    if (isWeighted && rawPreset) {
-      editVal = `(${rawPreset}:${currentWeight})`;
-    } else if (rawPreset) {
-      editVal = rawPreset;
-    }
-    this.basket.inlineEditorManager.spawn(
-      chipElement,
-      editVal,
-      startIndex,
-      endIndex,
-    );
-  }
-
-  /**
-   * @param {HTMLElement} chipElement
-   * @param {number} startIndex
-   * @param {number} endIndex
-   */
-  _swapPreset(chipElement, startIndex, endIndex) {
-    const styleKey = chipElement.dataset.id || "";
-    const {
-      core: coreKey,
-      weight: currentWeight,
-      isWeighted,
-    } = PresetLogic.parseWeight(styleKey);
-    const editVal = this.context.cache[coreKey]?.preset || coreKey;
-    let val = editVal;
-    if (isWeighted && val) {
-      val = `(${val}:${currentWeight})`;
-    }
-    this.basket.inlineEditorManager.spawn(
-      chipElement,
-      val,
-      startIndex,
-      endIndex,
-    );
-  }
-
-  /**
-   * @param {number} startIndex
-   * @param {number} endIndex
-   */
-  _deleteSelection(startIndex, endIndex) {
-    const selections = this.context.getSelectedArray();
-    if (startIndex !== undefined && endIndex !== undefined) {
-      selections.splice(startIndex, endIndex - startIndex);
-      this.context.updateWidgetValue(selections);
-    }
   }
 
   /**

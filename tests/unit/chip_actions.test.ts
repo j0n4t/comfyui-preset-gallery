@@ -84,3 +84,116 @@ test("create uses the raw key when the chip has no cached body", () => {
   assert.equal(env.inpPreset.value, "missing/some key!");
   assert.equal(env.inpName.value, "some_key");
 });
+
+
+function makeSelectionEnv(list: string[], pinned: string[] = []) {
+  const pins = new Set(pinned);
+  const calls = {
+    writes: [] as string[][],
+    transferred: [] as [string, string][],
+    opened: [] as [string, boolean | undefined][],
+    spawned: [] as unknown[][],
+    rerolled: [] as unknown[][],
+  };
+  const inpPreset = document.createElement("input");
+  const inpName = document.createElement("input");
+  const context = {
+    cache: CACHE,
+    pinnedChips: pins,
+    getSelectedArray: () => [...list],
+    updateWidgetValue: (arr: string[]) => {
+      calls.writes.push([...arr]);
+      list.length = 0;
+      list.push(...arr);
+    },
+    transferPin: (oldKey: string, newKey: string) => {
+      calls.transferred.push([oldKey, newKey]);
+      if (pins.has(oldKey)) {
+        pins.delete(oldKey);
+        pins.add(newKey);
+      }
+    },
+    setPanelCollapseState: () => {},
+    openEditorForPreset: (key: string, focus?: boolean) =>
+      calls.opened.push([key, focus]),
+    editor: {
+      clearFields: () => {},
+      dom: { inpPreset, inpName },
+      rawPresetManager: null,
+    },
+  } as unknown as GalleryContext;
+  const basket = {
+    inlineEditorManager: {
+      spawn: (...args: unknown[]) => calls.spawned.push(args),
+    },
+    reRollChipGroup: (...args: unknown[]) => calls.rerolled.push(args),
+  } as unknown as import("../../web/PresetBasket.js").default;
+  return { context, basket, calls, pins, list };
+}
+
+test("edit opens a cached preset and edits an uncached chip inline with its weight", () => {
+  const cached = makeSelectionEnv(["faces/portrait"]);
+  ChipActions.editPreset(cached.context, cached.basket, makeChip("faces/portrait"), 0, 1);
+  assert.deepEqual(cached.calls.opened, [["faces/portrait", true]]);
+  assert.deepEqual(cached.calls.spawned, []);
+
+  const inline = makeSelectionEnv([]);
+  const chip = makeChip("(missing/raw:1.5)", "evaluated text");
+  ChipActions.editPreset(inline.context, inline.basket, chip, 0, 1);
+  assert.deepEqual(inline.calls.spawned, [[chip, "(evaluated text:1.5)", 0, 1]]);
+});
+
+test("swap seeds an inline edit with the preset body and keeps the weight", () => {
+  const env = makeSelectionEnv(["faces/portrait"]);
+  const chip = makeChip("(faces/portrait:1.5)");
+  ChipActions.swapPreset(env.context, env.basket, chip, 0, 1);
+  assert.deepEqual(env.calls.spawned, [[chip, "(portrait, solo:1.5)", 0, 1]]);
+});
+
+test("delete removes only the requested span", () => {
+  const env = makeSelectionEnv(["a", "b", "c"]);
+  ChipActions.deleteSelection(env.context, 1, 2);
+  assert.deepEqual(env.calls.writes, [["a", "c"]]);
+});
+
+test("disable renames the token and carries its pin with it", () => {
+  const env = makeSelectionEnv(["faces/portrait"], ["faces/portrait"]);
+  ChipActions.toggleDisabled(env.context, [0]);
+  assert.deepEqual(env.list, ["~faces/portrait~"]);
+  assert.deepEqual(env.calls.transferred, [["faces/portrait", "~faces/portrait~"]]);
+  assert.deepEqual([...env.pins], ["~faces/portrait~"]);
+});
+
+test("pin toggle is idempotent on the raw token", () => {
+  const env = makeSelectionEnv([]);
+  assert.equal(ChipActions.togglePin(env.context, "faces/portrait"), true);
+  assert.equal(ChipActions.togglePin(env.context, "faces/portrait"), false);
+});
+
+test("weight helpers toggle the panel and step the input", () => {
+  const popup = document.createElement("div");
+  const modifier = document.createElement("div");
+  modifier.className = "j0n4t-pg-weight-modifier";
+  modifier.style.display = "none";
+  const input = document.createElement("input");
+  input.className = "j0n4t-pg-weight-input";
+  input.value = "1.20";
+  modifier.appendChild(input);
+  popup.appendChild(modifier);
+  document.body.append(popup);
+
+  ChipActions.toggleWeightPanel(popup);
+  assert.equal(modifier.style.display, "flex");
+  assert.equal(document.activeElement, input);
+  let changes = 0;
+  input.addEventListener("change", () => changes++);
+  ChipActions.adjustWeight(popup, 0.05);
+  assert.equal(input.value, "1.25");
+  assert.equal(changes, 1);
+});
+
+test("reroll delegates to the basket that owns the roll state", () => {
+  const env = makeSelectionEnv([]);
+  ChipActions.rerollGroup(env.basket, 2, "faces", "0");
+  assert.deepEqual(env.calls.rerolled, [[2, "faces", "0"]]);
+});

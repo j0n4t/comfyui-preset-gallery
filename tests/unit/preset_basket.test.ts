@@ -1180,6 +1180,27 @@ test("keyboard create on a chip seeds the editor through the shared chip action"
   assert.equal(inpName.value, "portrait");
 });
 
+test("keyboard disable carries a chip's pin to its tilde-wrapped key", () => {
+  const env = makeBasketEnv();
+  env.context.updateWidgetValue(["faces/portrait"]);
+  env.pinned.add("faces/portrait");
+  const chip = document.createElement("div");
+  chip.className = "j0n4t-pg-basket-chip";
+  chip.dataset.id = "faces/portrait";
+  chip.dataset.index = "0";
+  chip.dataset.start = "0";
+  chip.dataset.end = "1";
+  env.basket.appendChild(chip);
+  new PresetBasket(env.container, env.basket, env.textarea, env.context);
+
+  chip.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "d", bubbles: true, cancelable: true }),
+  );
+
+  assert.equal(env.widgetValue(), "~faces/portrait~");
+  assert.deepEqual([...env.pinned], ["~faces/portrait~"]);
+});
+
 test("keyboard locate on a chip resolves its preset through the shared chip action", () => {
   const env = makeBasketEnv();
   const chip = document.createElement("div");

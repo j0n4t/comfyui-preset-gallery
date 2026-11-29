@@ -1290,6 +1290,35 @@ MUTATIONS = [
      '    .replace(/\\s+/g, "_");',
      '    .replace(/\\s+/g, "-");',
      "tests/unit/chip_actions.test.ts"),
+
+    # The remaining chip actions are shared too; each mutation must break a
+    # decision pinned by the chip-action tests.
+    ("web/ChipActions.js",
+     "  if (context.cache[coreKey]) {",
+     "  if (false) {",
+     "tests/unit/chip_actions.test.ts"),
+    ("web/ChipActions.js",
+     "  let val = context.cache[coreKey]?.preset || coreKey;",
+     "  let val = coreKey;",
+     "tests/unit/chip_actions.test.ts"),
+    ("web/ChipActions.js",
+     "    context.transferPin(token, changed);",
+     "    /* pin not moved */;",
+     "tests/unit/chip_actions.test.ts"),
+    ("web/ChipActions.js",
+     "  if (pins.has(rawToken)) pins.delete(rawToken);\n"
+     "  else pins.add(rawToken);",
+     "  if (false) pins.delete(rawToken);\n"
+     "  else pins.add(rawToken);",
+     "tests/unit/chip_actions.test.ts"),
+    ("web/ChipActions.js",
+     "  const val = (parseFloat(input.value) || 1.0) + delta;",
+     "  const val = 1.0 + delta;",
+     "tests/unit/chip_actions.test.ts"),
+    ("web/ChipActions.js",
+     "    selections.splice(startIndex, endIndex - startIndex);",
+     "    selections.splice(startIndex, 0);",
+     "tests/unit/chip_actions.test.ts"),
 ]
 
 
