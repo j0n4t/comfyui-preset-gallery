@@ -2,6 +2,7 @@ import PresetDOM from "./PresetDOM.js";
 import PresetLogic from "./PresetLogic.js";
 import ChipMenuCommands from "./ChipMenuCommands.js";
 import AutocompleteManager from "./AutocompleteManager.js";
+import PresetAutocomplete from "./PresetAutocomplete.js";
 import PresetDisplay from "./PresetDisplay.js";
 
 /** @typedef {HTMLInputElement & {_options?: {key: string, display: string}[]}} CustomInputElement */
@@ -296,11 +297,11 @@ export default class ChipMenuManager {
                   opt.key.toLowerCase().includes(q),
               )
               .map((opt) => ({ item: opt, title: opt.display }));
-            const topMatches = PresetDisplay.getTopMatches(
-              cfg.matches,
-              q,
-              (k) => PresetDisplay.getSearchBlob(k, this.context.cache[k]),
+            const topMatches = PresetAutocomplete.getVariantMatches(
               this.context.cache,
+              cfg.group,
+              q,
+              { includeVirtualNulls: false },
             );
             const presetMatches = topMatches
               .map((match) => ({

@@ -814,3 +814,36 @@ test("a qualified variant group only offers that library's presets", () => {
     "main's copy is not offered to a socks-qualified group",
   );
 });
+
+
+test("a typed variant value only suggests presets from its own group", () => {
+  document
+    .querySelectorAll(".j0n4t-pg-filter-autocomplete-popup")
+    .forEach((el) => el.remove());
+  const { manager, basketEl } = makeManager(["Faces/Portrait"]);
+  const chip = makeChip(basketEl, {
+    id: "{Faces}",
+    index: "0",
+    start: "0",
+    end: "1",
+  });
+  manager.show(chip);
+  const input = manager.popupEl!.querySelector<HTMLInputElement>(
+    ".j0n4t-pg-var-input",
+  )!;
+
+  const metasFor = (query: string): (string | null)[] => {
+    input.value = query;
+    input.dispatchEvent(new Event("input"));
+    const popups = document.querySelectorAll(
+      ".j0n4t-pg-filter-autocomplete-popup",
+    );
+    const popup = popups[popups.length - 1];
+    return Array.from(
+      popup?.querySelectorAll(".j0n4t-pg-filter-autocomplete-meta") ?? [],
+    ).map((el) => el.textContent);
+  };
+
+  assert.deepEqual(metasFor("sky"), [], "another group's preset is not offered");
+  assert.deepEqual(metasFor("por"), ["Faces/Portrait"]);
+});

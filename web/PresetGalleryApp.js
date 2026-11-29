@@ -1,4 +1,5 @@
 import AutocompleteManager from "./AutocompleteManager.js";
+import PresetAutocomplete from "./PresetAutocomplete.js";
 import ModalUtils from "./ModalUtils.js";
 import PresetGalleryAPI from "./PresetGalleryAPI.js";
 import PresetBasket from "./PresetBasket.js";
@@ -10,7 +11,6 @@ import PresetGallerySettings from "./PresetGallerySettings.js";
 import PresetSession from "./PresetSession.js";
 import createGalleryContext from "./PresetGalleryContext.js";
 import { createGalleryScopes, ensureNodeId } from "./GalleryScopes.js";
-import PresetDisplay from "./PresetDisplay.js";
 
 // The node's own floor. Below this the gallery cannot show its basket, control
 // bar, editor and a row of grid at once: those come to 303px of wrap content
@@ -844,18 +844,13 @@ export default class PresetGalleryApp {
       container: this.dom.wrap,
       popupClass: "j0n4t-pg-filter-autocomplete-popup",
       itemClass: "j0n4t-pg-filter-autocomplete-item",
-      getMatches: (query) => {
-        query = query.trim().toLowerCase();
-        if (!query) return [];
-        return PresetDisplay.getTopMatches(
-          PresetDisplay.getVisibleKeys(this.session.cache, query),
-          query,
-          (k) => PresetDisplay.getSearchBlob(k, this.session.cache[k]),
-          this.session.cache,
-        );
-      },
+      getMatches: (query) =>
+        PresetAutocomplete.getPresetMatches(this.session.cache, query),
       renderItem: (match) =>
-        `<span>${PresetDOM.escapeHTML(PresetDisplay.toTitleCase(PresetDisplay.getPresetName(match)))}</span><span class="j0n4t-pg-filter-autocomplete-meta">${PresetDOM.escapeHTML(match)}</span>`,
+        PresetAutocomplete.renderPresetMatch(
+          match,
+          "j0n4t-pg-filter-autocomplete-meta",
+        ),
       onSelect: (match) => {
         const key = this.selectionKey(match);
         const sel = this.context.getSelectedArray();

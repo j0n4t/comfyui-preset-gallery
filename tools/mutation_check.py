@@ -1249,6 +1249,18 @@ MUTATIONS = [
      "        PresetLogic.isVirtualNull(match) || this.context.cache[match]",
      "        this.context.cache[match]",
      "tests/unit/inline_editor_manager.test.ts"),
+    # A chip-menu variant input ranks only its own group's presets, not the
+    # whole cache.
+    ("web/ChipMenuManager.js",
+     "              this.context.cache,\n"
+     "              cfg.group,\n"
+     "              q,\n"
+     "              { includeVirtualNulls: false },",
+     "              this.context.cache,\n"
+     "              \"\",\n"
+     "              q,\n"
+     "              { includeVirtualNulls: false },",
+     "tests/unit/chip_menu_manager.test.ts"),
 ]
 
 
