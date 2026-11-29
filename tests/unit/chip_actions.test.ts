@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import "./dom-harness.ts";
 import ChipActions from "../../web/ChipActions.js";
+import RollManager from "../../web/RollManager.js";
 
 const CACHE: PresetCache = {
   "faces/portrait": { preset: "portrait, solo" },
@@ -86,7 +87,11 @@ test("create uses the raw key when the chip has no cached body", () => {
 });
 
 
-function makeSelectionEnv(list: string[], pinned: string[] = []) {
+function makeSelectionEnv(
+  list: string[],
+  pinned: string[] = [],
+  cache: PresetCache = CACHE,
+) {
   const pins = new Set(pinned);
   const calls = {
     writes: [] as string[][],
@@ -98,8 +103,9 @@ function makeSelectionEnv(list: string[], pinned: string[] = []) {
   const inpPreset = document.createElement("input");
   const inpName = document.createElement("input");
   const context = {
-    cache: CACHE,
+    cache,
     pinnedChips: pins,
+    rollManager: new RollManager(),
     getSelectedArray: () => [...list],
     updateWidgetValue: (arr: string[]) => {
       calls.writes.push([...arr]);
@@ -213,4 +219,29 @@ test("reroll delegates to the basket that owns the roll state", () => {
   const env = makeSelectionEnv([]);
   ChipActions.rerollGroup(env.basket, 2, "faces", "0");
   assert.deepEqual(env.calls.rerolled, [[2, "faces", "0"]]);
+});
+
+
+test("a roll window covers only the target chip's replayed rolls", () => {
+  const cache: PresetCache = {
+    "color/red": { preset: "red" },
+    "color/blue": { preset: "blue" },
+  };
+  const env = makeSelectionEnv(["{color}", "{color}"], [], cache);
+  const first = ChipActions.getVariantRollWindow(env.context, 0, "color");
+  const second = ChipActions.getVariantRollWindow(env.context, 1, " color ");
+
+  assert.ok(first && second);
+  assert.deepEqual([first.start, first.end], [0, 1]);
+  assert.deepEqual([second.start, second.end], [1, 2]);
+  assert.equal(second.group, "color");
+  assert.equal(
+    ChipActions.getVariantRollWindow(env.context, 5, "color"),
+    null,
+    "a chip outside the list has no window",
+  );
+  assert.equal(
+    ChipActions.getVariantRollWindow(env.context, 0, "my group")?.group,
+    "my_group",
+  );
 });

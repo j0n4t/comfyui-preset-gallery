@@ -4,6 +4,8 @@
  * editor seeding have one implementation.
  */
 import PresetLogic from "./PresetLogic.js";
+import ChipProjection from "./ChipProjection.js";
+import RollManager from "./RollManager.js";
 
 /**
  * Locates the preset a chip came from. The evaluated text in `data-preset`
@@ -221,6 +223,43 @@ function adjustWeight(popup, delta) {
 }
 
 /**
+ * Replays the rolls of the chips before `chipIndex` on a tracer, then returns
+ * that chip's roll window for the group. Editing peeks inside it; rerolling
+ * deletes from it. The real roll state is never touched by the walk.
+ * @param {GalleryContext} context
+ * @param {number} chipIndex
+ * @param {string} [groupRaw]
+ * @returns {{group: string, start: number, end: number, tracer: RollManager} | null}
+ */
+function getVariantRollWindow(context, chipIndex, groupRaw) {
+  if (!Number.isFinite(chipIndex)) return null;
+  const chipsData = ChipProjection.getGroupedChips(
+    context.getSelectedArray(),
+    context.cache,
+  );
+  const tracer = new RollManager(context.rollManager.rolls);
+  const group = (groupRaw || "").trim().toLowerCase().replace(/\s+/g, "_");
+  for (let i = 0; i < chipsData.length; i++) {
+    const startCounts = tracer.cloneCounts();
+    PresetLogic.expandRecursively(
+      chipsData[i].styleKey,
+      context.cache,
+      new Set(),
+      tracer,
+    );
+    if (i === chipIndex) {
+      return {
+        group,
+        start: startCounts[group] || 0,
+        end: tracer.getCount(group),
+        tracer,
+      };
+    }
+  }
+  return null;
+}
+
+/**
  * Delegates a variant reroll to the basket that owns the roll state.
  * @param {import("./PresetBasket.js").default} basket
  * @param {number} chipIndex
@@ -244,6 +283,7 @@ const ChipActions = {
   togglePin,
   toggleWeightPanel,
   adjustWeight,
+  getVariantRollWindow,
   rerollGroup,
 };
 
@@ -261,5 +301,6 @@ export {
   togglePin,
   toggleWeightPanel,
   adjustWeight,
+  getVariantRollWindow,
   rerollGroup,
 };

@@ -8,7 +8,6 @@ import PresetLogic from "./PresetLogic.js";
 import ChipActions from "./ChipActions.js";
 import ChipProjection from "./ChipProjection.js";
 import RawTextareaManager from "./RawTextareaManager.js";
-import RollManager from "./RollManager.js";
 import YAMLUtils from "./YAMLUtils.js";
 import PresetDisplay from "./PresetDisplay.js";
 
@@ -1643,39 +1642,22 @@ export default class PresetBasket {
    * @param {string} [gIndex]
    */
   reRollChipGroup(chipIndex, groupRaw, gIndex) {
-    const activeList = this.context.getSelectedArray();
-    const chipsData = ChipProjection.getGroupedChips(
-      activeList,
-      this.context.cache,
+    const window = ChipActions.getVariantRollWindow(
+      this.context,
+      chipIndex,
+      groupRaw,
     );
-    const tracer = new RollManager(this.context.rollManager.rolls);
-    const targetGroup =
-      groupRaw?.trim().toLowerCase().replace(/\s+/g, "_") || "";
-
-    for (let i = 0; i < chipsData.length; i++) {
-      const startCounts = tracer.cloneCounts();
-      PresetLogic.expandRecursively(
-        chipsData[i].styleKey,
-        this.context.cache,
-        new Set(),
-        tracer,
-      );
-
-      if (i === chipIndex) {
-        const start = startCounts[targetGroup] || 0;
-        const end = tracer.getCount(targetGroup);
-
-        if (gIndex !== null && gIndex !== undefined) {
-          const targetRollIndex = start + parseInt(gIndex, 10);
-          if (targetRollIndex < end) {
-            this.context.rollManager.deleteRoll(targetGroup, targetRollIndex);
-          }
-        } else {
-          for (let k = start; k < end; k++) {
-            this.context.rollManager.deleteRoll(targetGroup, k);
-          }
+    if (window) {
+      const { group, start, end } = window;
+      if (gIndex !== null && gIndex !== undefined) {
+        const targetRollIndex = start + parseInt(gIndex, 10);
+        if (targetRollIndex < end) {
+          this.context.rollManager.deleteRoll(group, targetRollIndex);
         }
-        break;
+      } else {
+        for (let k = start; k < end; k++) {
+          this.context.rollManager.deleteRoll(group, k);
+        }
       }
     }
     this.context.syncUI(this.context.widget.value);

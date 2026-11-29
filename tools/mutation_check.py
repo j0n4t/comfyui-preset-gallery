@@ -1349,6 +1349,20 @@ MUTATIONS = [
      "      ChipActions.setPin(this.context, key, !allPinned);",
      "      ChipActions.setPin(this.context, key, true);",
      "tests/unit/basket_selection.test.ts"),
+
+    # The shared roll window decides where a chip's rolls begin and end.
+    ("web/ChipActions.js",
+     "    const startCounts = tracer.cloneCounts();",
+     "    const startCounts = {};",
+     "tests/unit/chip_actions.test.ts"),
+    ("web/ChipActions.js",
+     "    if (i === chipIndex) {",
+     "    if (i === 0) {",
+     "tests/unit/chip_actions.test.ts"),
+    ("web/ChipActions.js",
+     "  const group = (groupRaw || \"\").trim().toLowerCase().replace(/\\s+/g, \"_\");",
+     "  const group = (groupRaw || \"\").trim().toLowerCase().replace(/\\s+/g, \"-\");",
+     "tests/unit/chip_actions.test.ts"),
 ]
 
 

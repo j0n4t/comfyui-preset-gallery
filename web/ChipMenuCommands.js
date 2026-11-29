@@ -1,7 +1,5 @@
 import PresetLogic from "./PresetLogic.js";
 import ChipActions from "./ChipActions.js";
-import ChipProjection from "./ChipProjection.js";
-import RollManager from "./RollManager.js";
 
 /**
  * Variant-editing and selection commands for the basket chip popup.
@@ -188,29 +186,13 @@ export default class ChipMenuCommands {
     let variantKey = this.manager._resolveInputValue(inputEl, rawVal);
     if (!variantKey) {
       const chipIndex = Number(chipElement.dataset.index);
-      if (!isNaN(chipIndex)) {
-        const activeList = this.context.getSelectedArray();
-        const chipsData = ChipProjection.getGroupedChips(
-          activeList,
-          this.context.cache,
-        );
-        const tracer = new RollManager(this.context.rollManager.rolls);
-        const targetGroup =
-          group?.trim().toLowerCase().replace(/\s+/g, "_") || "";
-        for (let i = 0; i < chipsData.length; i++) {
-          const startCounts = tracer.cloneCounts();
-          PresetLogic.expandRecursively(
-            chipsData[i].styleKey,
-            this.context.cache,
-            new Set(),
-            tracer,
-          );
-          if (i === chipIndex) {
-            const targetRollIndex = (startCounts[targetGroup] || 0) + gIndex;
-            variantKey = tracer.peekRoll(targetGroup, targetRollIndex);
-            break;
-          }
-        }
+      const window = ChipActions.getVariantRollWindow(
+        this.context,
+        chipIndex,
+        group,
+      );
+      if (window && !isNaN(gIndex)) {
+        variantKey = window.tracer.peekRoll(window.group, window.start + gIndex);
       }
     }
     if (variantKey) {
