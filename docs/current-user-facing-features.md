@@ -82,7 +82,10 @@ Open the management panel to create, edit, or delete presets. A preset has
 keyword/prompt text, a name, an optional folder, and an optional preview image.
 Click a gallery item's edit control to load it into the editor. Saving over an
 existing preset asks for confirmation; deleting also asks for confirmation.
-Folder colors and group names can be managed from the gallery's folder headers.
+If the current text is also the body of another preset, an ℹ button appears
+beside the name banner before New. Hover or click it to list the other keys;
+clicking one opens that preset. Folder colors and group names can be managed
+from the gallery's folder headers.
 
 Import and export live in **Settings → Import / Export**. Import accepts `.zip`,
 `.json`, `.yaml`, and `.yml`; export offers `.zip`, `.json`, and `.yaml`. Both
@@ -117,7 +120,9 @@ file.
 
 Preset keys are matched case-insensitively when a chip is resolved, so typing a
 preset name or key in a different case than it is stored still finds it; the
-exact stored spelling always wins when both exist.
+exact stored spelling always wins when both exist. When several presets share
+the same body text, the chip and its tooltip both name the first one in library
+order; the editor's ℹ button names the others so the collision is visible.
 
 ## Settings and persistence
 

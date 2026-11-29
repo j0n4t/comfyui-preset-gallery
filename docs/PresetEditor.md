@@ -23,7 +23,7 @@
 - **Auto-Naming on Paste:** If a user pastes text into the preset field while the name field is empty, the editor parses the text, sanitizes it (removing special characters, replacing spaces with underscores), and automatically suggests a preset name.
 - **Auto-Naming on Save:** If the user attempts to save without providing a name, the editor intelligently derives one from the first three words of the preset content, or generates a fallback ID using a timestamp.
 - **Folder Autocomplete:** Integrates an `AutocompleteManager` on the folder input field. As the user types, it fuzzy-matches against existing folders in the cache to provide dropdown suggestions.
-- **Quick Save Shortcut:** Implements a global `Shift + Enter` keyboard shortcut across the form fields to trigger a quick save.
+- **Duplicate-Body Hint:** When the text being edited is identical to another preset's body (case-insensitively), an ℹ button appears at the end of the name banner, just before New. Hover or click it to see `duplicate body: folder/key` lines; clicking a line opens that preset in the editor. The hint updates as text is typed and disappears when the body is unique. Because chips typed as a shared body resolve to the first preset in cache order, the hint also names that first claimant.
 
 ### 4. Integration with Ecosystem
 
@@ -33,7 +33,8 @@
 
 ## Key Methods Breakdown
 
-- **`constructor(dom, context)`**: Initializes the editor state, injects required CSS, sets up the `RawTextareaManager`, binds DOM events, and initializes the folder autocomplete.
+- **`constructor(dom, context)`**: Initializes the editor state, injects required CSS, sets up the `RawTextareaManager`, binds DOM events, creates the duplicate-body ℹ button beside the name banner, and initializes the folder autocomplete.
+- **`refreshDuplicateHint()`**: Recomputes the duplicate-body ℹ button from the current text, the cache, and the preset being edited. Called on input, `openPreset`, `clearFields`, and after save reload.
 - **`renderPreview()`**: Re-renders the visual preview thumbnail. Handles displaying user-uploaded images, cached images, or the dynamically generated color/initials fallback.
 - **`updateBanner()`**: Refreshes the visual state of the banner and save button based on whether the form is new, editing, saved, or dirty.
 - **`resetImageState()`**: Clears any pending file uploads, revokes local object URLs to prevent memory leaks, and resets the preview UI.
