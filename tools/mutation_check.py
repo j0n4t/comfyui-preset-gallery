@@ -1272,6 +1272,24 @@ MUTATIONS = [
      "          PresetLogic.splitQualifiedKey(query).key,\n"
      "        ),",
      "tests/unit/preset_editor.test.ts"),
+
+    # Shared chip actions. The evaluated text must win over the chip key when
+    # it resolves, and an uncached chip must fall back to that key's body.
+    ("web/ChipActions.js",
+     "    if (presetMatch) locateKey = presetMatch.key;",
+     "    if (false) locateKey = presetMatch.key;",
+     "tests/unit/chip_actions.test.ts"),
+    ("web/ChipActions.js",
+     "  context.editor.dom.inpPreset.value =\n"
+     "    item && item.preset ? item.preset : coreKey;",
+     "  context.editor.dom.inpPreset.value =\n"
+     "    coreKey;",
+     "tests/unit/chip_actions.test.ts"),
+    # The name is underscored: a chip key with spaces is one preset name.
+    ("web/ChipActions.js",
+     '    .replace(/\\s+/g, "_");',
+     '    .replace(/\\s+/g, "-");',
+     "tests/unit/chip_actions.test.ts"),
 ]
 
 

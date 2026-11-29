@@ -1150,6 +1150,65 @@ test("an arrow without Alt does not move a tab", () => {
   assert.deepEqual(tabIds(basket), ["t1", "t2", "t3"]);
 });
 
+
+test("keyboard create on a chip seeds the editor through the shared chip action", () => {
+  const env = makeBasketEnv();
+  const inpPreset = document.createElement("input");
+  const inpName = document.createElement("input");
+  document.body.append(inpPreset, inpName);
+  const editor = env.context.editor as unknown as {
+    dom: Record<string, HTMLInputElement>;
+  };
+  editor.dom = { inpPreset, inpName };
+  const chip = document.createElement("div");
+  chip.className = "j0n4t-pg-basket-chip";
+  chip.dataset.id = "faces/portrait";
+  chip.dataset.start = "0";
+  chip.dataset.end = "1";
+  env.basket.appendChild(chip);
+  new PresetBasket(env.container, env.basket, env.textarea, env.context);
+
+  chip.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      key: "c",
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+
+  assert.equal(inpPreset.value, "portrait, solo");
+  assert.equal(inpName.value, "portrait");
+});
+
+test("keyboard locate on a chip resolves its preset through the shared chip action", () => {
+  const env = makeBasketEnv();
+  const chip = document.createElement("div");
+  chip.className = "j0n4t-pg-basket-chip";
+  chip.dataset.id = "faces/portrait";
+  chip.dataset.preset = "portrait, solo";
+  chip.dataset.start = "0";
+  chip.dataset.end = "1";
+  env.basket.appendChild(chip);
+  const basket = new PresetBasket(
+    env.container,
+    env.basket,
+    env.textarea,
+    env.context,
+  );
+  const located: string[] = [];
+  basket.locatePreset = (key: string) => located.push(key);
+
+  chip.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      key: "l",
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+
+  assert.deepEqual(located, ["faces/portrait"]);
+});
+
 // --- clipboard payload ---
 
 test("copySelectedChips round-trips through readBasketClipboard via a clipboard stub", async () => {

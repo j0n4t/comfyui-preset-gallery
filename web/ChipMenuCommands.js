@@ -1,4 +1,5 @@
 import PresetLogic from "./PresetLogic.js";
+import ChipActions from "./ChipActions.js";
 import ChipProjection from "./ChipProjection.js";
 import RollManager from "./RollManager.js";
 
@@ -142,10 +143,10 @@ export default class ChipMenuCommands {
       this._swapPreset(chipElement, startIndex, endIndex);
       return true;
     } else if (action === "locate") {
-      this._locatePreset(chipElement);
+      ChipActions.locatePreset(this.context, this.basket, chipElement);
       return true;
     } else if (action === "create") {
-      this._createPreset(chipElement);
+      ChipActions.createPreset(this.context, chipElement);
       return true;
     } else if (action === "del") {
       this._deleteSelection(startIndex, endIndex);
@@ -237,46 +238,6 @@ export default class ChipMenuCommands {
       startIndex,
       endIndex,
     );
-  }
-
-  /** @param {HTMLElement} chipElement */
-  _locatePreset(chipElement) {
-    const styleKey = chipElement.dataset.id || "";
-    const { core: coreKey } = PresetLogic.parseWeight(styleKey);
-    let locateKey = coreKey;
-    const presetVal = chipElement.dataset.preset;
-    if (presetVal) {
-      const presetMatch = PresetLogic.findPresetMatch(
-        presetVal,
-        this.context.cache,
-      );
-      if (presetMatch) locateKey = presetMatch.key;
-    }
-    this.basket.locatePreset(locateKey);
-  }
-
-  /** @param {HTMLElement} chipElement */
-  _createPreset(chipElement) {
-    const styleKey = chipElement.dataset.id || "";
-    const { core: coreKey } = PresetLogic.parseWeight(styleKey);
-    const item = this.context.cache[coreKey];
-    this.context.setPanelCollapseState(false);
-    this.context.editor.clearFields();
-    this.context.editor.dom.inpPreset.value =
-      item && item.preset ? item.preset : coreKey;
-    this.context.editor.rawPresetManager?.updateHighlights();
-    const cleanName = coreKey
-      .replace(/^<(lora|lyco):/i, "")
-      .replace(/>$/, "")
-      .split(":")[0]
-      .split("/")
-      .pop()
-      ?.replace(/[^a-zA-Z0-9\s-_]/g, "")
-      .trim()
-      .replace(/\s+/g, "_");
-    if (cleanName) this.context.editor.dom.inpName.value = cleanName;
-    this.context.editor.dom.inpPreset.dispatchEvent(new Event("input"));
-    this.context.editor.dom.inpPreset.focus();
   }
 
   /**
