@@ -1261,6 +1261,17 @@ MUTATIONS = [
      "              q,\n"
      "              { includeVirtualNulls: false },",
      "tests/unit/chip_menu_manager.test.ts"),
+    # The folder field keeps the typed qualifier as part of the value it
+    # inserts; dropping it writes an unqualified folder into a library's key.
+    ("web/PresetEditor.js",
+     "      getMatches: (query) =>\n"
+     "        PresetAutocomplete.getGroupMatches(this.context.cache, query),",
+     "      getMatches: (query) =>\n"
+     "        PresetAutocomplete.getGroupMatches(\n"
+     "          this.context.cache,\n"
+     "          PresetLogic.splitQualifiedKey(query).key,\n"
+     "        ),",
+     "tests/unit/preset_editor.test.ts"),
 ]
 
 

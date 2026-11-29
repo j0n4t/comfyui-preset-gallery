@@ -382,8 +382,15 @@ test("openPreset with a plain key owned by the main library leaves the folder un
 });
 
 test("folder autocomplete preserves a typed library qualifier", () => {
+  document
+    .querySelectorAll(".j0n4t-pg-folder-autocomplete-popup")
+    .forEach((el) => el.remove());
   const dom = makeDom();
   const { editor } = makeEditor(dom);
+  editor.context.cache = {
+    ...CACHE,
+    "Sample#faces/portrait": { preset: "portrait" },
+  };
   dom.inpFolder.value = "Sample#fac";
   dom.inpFolder.dispatchEvent(new Event("input", { bubbles: true }));
 
@@ -394,6 +401,23 @@ test("folder autocomplete preserves a typed library qualifier", () => {
   suggestion?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
   assert.equal(dom.inpFolder.value, "Sample#faces");
 
+  editor.clearFields();
+});
+
+test("folder autocomplete refuses a qualifier with no matching library", () => {
+  document
+    .querySelectorAll(".j0n4t-pg-folder-autocomplete-popup")
+    .forEach((el) => el.remove());
+  const dom = makeDom();
+  const { editor } = makeEditor(dom);
+  dom.inpFolder.value = "socks#fac";
+  dom.inpFolder.dispatchEvent(new Event("input", { bubbles: true }));
+
+  assert.equal(
+    document.querySelector(".j0n4t-pg-folder-autocomplete-item"),
+    null,
+    "an unknown library offers no folders",
+  );
   editor.clearFields();
 });
 

@@ -1,4 +1,5 @@
 import AutocompleteManager from "./AutocompleteManager.js";
+import PresetAutocomplete from "./PresetAutocomplete.js";
 import ModalUtils from "./ModalUtils.js";
 import PresetDOM from "./PresetDOM.js";
 import PresetGalleryAPI from "./PresetGalleryAPI.js";
@@ -457,25 +458,8 @@ export default class PresetEditor {
       container: document.body,
       popupClass: "j0n4t-pg-folder-autocomplete-popup",
       itemClass: "j0n4t-pg-folder-autocomplete-item",
-      getMatches: (query) => {
-        const normalizedQuery = query.trim();
-        const { libraryId, key: folderQuery } =
-          PresetLogic.splitQualifiedKey(normalizedQuery);
-        if (!folderQuery) return [];
-        const allFolders = PresetDisplay.getAllPresetFolders(
-          this.context.cache,
-        );
-        const matches = PresetDisplay.getTopMatches(
-          allFolders,
-          folderQuery.toLowerCase(),
-          (f) => f.replace(/_/g, " "),
-        );
-        if (!libraryId) return matches;
-        return matches.map(({ item, ...match }) => ({
-          ...match,
-          item: `${libraryId}#${item}`,
-        }));
-      },
+      getMatches: (query) =>
+        PresetAutocomplete.getGroupMatches(this.context.cache, query),
       renderItem: (match) => match,
       onSelect: (match) => {
         this.dom.inpFolder.value = match;
