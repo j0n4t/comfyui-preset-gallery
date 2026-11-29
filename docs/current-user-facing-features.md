@@ -107,7 +107,7 @@ The bundled `main` library is always available. Additional `.json` files in the
 `presets/` folder are available as libraries. In **Settings → Display**, users
 can enable or disable libraries and change their order. Enabled libraries merge
 into the gallery; duplicate names remain distinguishable by library, and the
-last library in the list takes precedence for an unqualified name.
+first library in the list (highest priority) owns the unqualified name.
 
 An entry from a non-winning library can be kept distinct in the Basket with its
 `library#preset-key` qualifier. **Tag basket chips with their library** controls
@@ -118,11 +118,9 @@ A whole installation can be backed up from **Settings → Import / Export** by
 exporting every library as one bundle, and restored later by importing that
 file.
 
-Preset keys are matched case-insensitively when a chip is resolved, so typing a
-preset name or key in a different case than it is stored still finds it; the
-exact stored spelling always wins when both exist. When several presets share
-the same body text, the chip and its tooltip both name the first one in library
-order; the editor's ℹ button names the others so the collision is visible.
+Preset keys are matched case-insensitively; the exact stored spelling wins when
+both exist. A body shared by several presets resolves to the first in library
+order, and the editor's ℹ button lists the others.
 
 ## Settings and persistence
 
