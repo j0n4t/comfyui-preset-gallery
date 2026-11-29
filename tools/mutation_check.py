@@ -1306,19 +1306,49 @@ MUTATIONS = [
      "    /* pin not moved */;",
      "tests/unit/chip_actions.test.ts"),
     ("web/ChipActions.js",
-     "  if (pins.has(rawToken)) pins.delete(rawToken);\n"
-     "  else pins.add(rawToken);",
-     "  if (false) pins.delete(rawToken);\n"
-     "  else pins.add(rawToken);",
+     "  return setPin(context, rawToken, !context.pinnedChips?.has(rawToken));",
+     "  return setPin(context, rawToken, true);",
      "tests/unit/chip_actions.test.ts"),
     ("web/ChipActions.js",
      "  const val = (parseFloat(input.value) || 1.0) + delta;",
      "  const val = 1.0 + delta;",
      "tests/unit/chip_actions.test.ts"),
     ("web/ChipActions.js",
-     "    selections.splice(startIndex, endIndex - startIndex);",
-     "    selections.splice(startIndex, 0);",
+     "    selections.splice(start, end - start);",
+     "    selections.splice(start, 0);",
      "tests/unit/chip_actions.test.ts"),
+    # Double-click is the swap action: seed the inline editor with the cached
+    # body, not the evaluated text or the bare key.
+    ("web/PresetBasket.js",
+     "        ChipActions.swapPreset(\n"
+     "          this.context,\n"
+     "          this,\n"
+     "          chip,\n"
+     "          Number(chip.dataset.start),\n"
+     "          Number(chip.dataset.end),\n"
+     "        );",
+     "        ChipActions.editPreset(\n"
+     "          this.context,\n"
+     "          this,\n"
+     "          chip,\n"
+     "          Number(chip.dataset.start),\n"
+     "          Number(chip.dataset.end),\n"
+     "        );",
+     "tests/unit/preset_basket.test.ts"),
+
+    # Multi-select uses the same raw cores but keeps its own gate and focus.
+    ("web/ChipActions.js",
+     "  if (pinned) pins.add(rawToken);",
+     "  if (false) pins.add(rawToken);",
+     "tests/unit/chip_actions.test.ts"),
+    ("web/ChipActions.js",
+     "  for (const { start, end } of [...spans].sort((a, b) => b.start - a.start)) {",
+     "  for (const { start, end } of [...spans].sort((a, b) => a.start - b.start)) {",
+     "tests/unit/chip_actions.test.ts"),
+    ("web/BasketSelectionController.js",
+     "      ChipActions.setPin(this.context, key, !allPinned);",
+     "      ChipActions.setPin(this.context, key, true);",
+     "tests/unit/basket_selection.test.ts"),
 ]
 
 

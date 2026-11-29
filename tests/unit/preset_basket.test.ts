@@ -1230,6 +1230,37 @@ test("keyboard locate on a chip resolves its preset through the shared chip acti
   assert.deepEqual(located, ["faces/portrait"]);
 });
 
+test("double-clicking a chip edits its cached body, keeping the weight", () => {
+  const env = makeBasketEnv();
+  env.context.updateWidgetValue(["faces/portrait"]);
+  const chip = document.createElement("div");
+  chip.className = "j0n4t-pg-basket-chip";
+  chip.dataset.id = "(faces/portrait:1.5)";
+  chip.dataset.start = "0";
+  chip.dataset.end = "1";
+  chip.dataset.preset = "evaluated text";
+  env.basket.appendChild(chip);
+  const basket = new PresetBasket(
+    env.container,
+    env.basket,
+    env.textarea,
+    env.context,
+  );
+  const spawns: unknown[][] = [];
+  const editor = basket.inlineEditorManager as unknown as {
+    spawn: (...args: unknown[]) => void;
+  };
+  editor.spawn = (...args: unknown[]) => {
+    spawns.push(args);
+  };
+
+  chip.dispatchEvent(
+    new MouseEvent("dblclick", { bubbles: true, cancelable: true }),
+  );
+
+  assert.deepEqual(spawns, [[chip, "(portrait, solo:1.5)", 0, 1]]);
+});
+
 // --- clipboard payload ---
 
 test("copySelectedChips round-trips through readBasketClipboard via a clipboard stub", async () => {

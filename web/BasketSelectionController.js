@@ -12,6 +12,7 @@
  * app (`updateWidgetValue`), like every other edit.
  */
 import PresetLogic from "./PresetLogic.js";
+import ChipActions from "./ChipActions.js";
 import ChipProjection from "./ChipProjection.js";
 import PresetDOM from "./PresetDOM.js";
 import RollManager from "./RollManager.js";
@@ -143,17 +144,18 @@ export default class BasketSelectionController {
       this.context.getSelectedArray(),
       this.context.cache,
     );
-    const selectedIndexes = [...this.selected].sort((a, b) => b - a);
     const selections = this.context.getSelectedArray();
+    /** @type {Array<{start: number, end: number}>} */
+    const spans = [];
     let focusStart = selections.length;
-    for (const index of selectedIndexes) {
+    for (const index of [...this.selected].sort((a, b) => b - a)) {
       const chip = chips[index];
       if (!chip) continue;
       focusStart = Math.min(focusStart, chip.startIndex);
-      selections.splice(chip.startIndex, chip.endIndex - chip.startIndex);
+      spans.push({ start: chip.startIndex, end: chip.endIndex });
     }
     this.clear();
-    this.context.updateWidgetValue(selections);
+    ChipActions.deleteSpans(this.context, spans);
     this.basket.chipMenuManager.close(false);
     this.basket.focusChip(focusStart);
   }
@@ -181,8 +183,7 @@ export default class BasketSelectionController {
     );
     for (const chip of selectedChips) {
       const key = selections.slice(chip.startIndex, chip.endIndex).join(", ");
-      if (allPinned) this.context.pinnedChips?.delete(key);
-      else this.context.pinnedChips?.add(key);
+      ChipActions.setPin(this.context, key, !allPinned);
     }
     this.context.savePins();
     this.basket.saveCurrentState();

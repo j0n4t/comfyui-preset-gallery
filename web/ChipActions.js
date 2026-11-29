@@ -114,6 +114,24 @@ function swapPreset(context, basket, chipElement, startIndex, endIndex) {
 }
 
 /**
+ * Removes several token spans in one widget write. Spans are applied from the
+ * end so earlier indexes stay valid.
+ * @param {GalleryContext} context
+ * @param {Array<{start: number, end: number}>} spans
+ * @returns {void}
+ */
+function deleteSpans(context, spans) {
+  const selections = context.getSelectedArray();
+  let changed = false;
+  for (const { start, end } of [...spans].sort((a, b) => b.start - a.start)) {
+    if (start < 0 || start >= end || end > selections.length) continue;
+    selections.splice(start, end - start);
+    changed = true;
+  }
+  if (changed) context.updateWidgetValue(selections);
+}
+
+/**
  * Removes one selection span from the widget value.
  * @param {GalleryContext} context
  * @param {number} startIndex
@@ -121,11 +139,7 @@ function swapPreset(context, basket, chipElement, startIndex, endIndex) {
  * @returns {void}
  */
 function deleteSelection(context, startIndex, endIndex) {
-  const selections = context.getSelectedArray();
-  if (startIndex !== undefined && endIndex !== undefined) {
-    selections.splice(startIndex, endIndex - startIndex);
-    context.updateWidgetValue(selections);
-  }
+  deleteSpans(context, [{ start: startIndex, end: endIndex }]);
 }
 
 /**
@@ -151,17 +165,29 @@ function toggleDisabled(context, indexes) {
 }
 
 /**
+ * Sets a raw chip token's pinned state explicitly. Multi-select callers decide
+ * the state for the whole selection before calling this per chip.
+ * @param {GalleryContext} context
+ * @param {string} rawToken
+ * @param {boolean} pinned
+ * @returns {boolean} true when the token is pinned afterwards
+ */
+function setPin(context, rawToken, pinned) {
+  const pins = context.pinnedChips;
+  if (!pins) return false;
+  if (pinned) pins.add(rawToken);
+  else pins.delete(rawToken);
+  return pins.has(rawToken);
+}
+
+/**
  * Adds or removes a raw chip token from the pinned set.
  * @param {GalleryContext} context
  * @param {string} rawToken
  * @returns {boolean} true when the token is pinned after the toggle
  */
 function togglePin(context, rawToken) {
-  const pins = context.pinnedChips;
-  if (!pins) return false;
-  if (pins.has(rawToken)) pins.delete(rawToken);
-  else pins.add(rawToken);
-  return pins.has(rawToken);
+  return setPin(context, rawToken, !context.pinnedChips?.has(rawToken));
 }
 
 /**
@@ -212,7 +238,9 @@ const ChipActions = {
   editPreset,
   swapPreset,
   deleteSelection,
+  deleteSpans,
   toggleDisabled,
+  setPin,
   togglePin,
   toggleWeightPanel,
   adjustWeight,
@@ -227,7 +255,9 @@ export {
   editPreset,
   swapPreset,
   deleteSelection,
+  deleteSpans,
   toggleDisabled,
+  setPin,
   togglePin,
   toggleWeightPanel,
   adjustWeight,

@@ -170,6 +170,23 @@ test("pin toggle is idempotent on the raw token", () => {
   assert.equal(ChipActions.togglePin(env.context, "faces/portrait"), false);
 });
 
+test("setPin applies an explicit state for a whole selection", () => {
+  const env = makeSelectionEnv([], ["faces/portrait"]);
+  assert.equal(ChipActions.setPin(env.context, "faces/portrait", false), false);
+  assert.equal(ChipActions.setPin(env.context, "scenery/hills", true), true);
+  assert.equal(ChipActions.togglePin(env.context, "faces/portrait"), true);
+});
+
+test("deleteSpans removes several spans in one widget write", () => {
+  const env = makeSelectionEnv(["a", "b", "c", "d", "e"]);
+  ChipActions.deleteSpans(env.context, [
+    { start: 3, end: 4 },
+    { start: 1, end: 2 },
+  ]);
+  assert.deepEqual(env.list, ["a", "c", "e"]);
+  assert.equal(env.calls.writes.length, 1);
+});
+
 test("weight helpers toggle the panel and step the input", () => {
   const popup = document.createElement("div");
   const modifier = document.createElement("div");

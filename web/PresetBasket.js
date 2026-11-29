@@ -1088,23 +1088,10 @@ export default class PresetBasket {
         e.stopPropagation();
         this.chipMenuManager.close(false);
 
-        const styleKey = chip.dataset.id || "";
-        let editVal = styleKey;
-        const rawPreset = chip.dataset.preset;
-        const {
-          core: coreKey,
-          weightStr,
-          isWeighted,
-        } = PresetLogic.parseWeight(styleKey);
-        if (isWeighted) {
-          editVal = `(${coreKey}:${weightStr})`;
-        } else if (rawPreset) {
-          editVal = rawPreset;
-        }
-
-        this.inlineEditorManager.spawn(
+        ChipActions.swapPreset(
+          this.context,
+          this,
           chip,
-          editVal,
           Number(chip.dataset.start),
           Number(chip.dataset.end),
         );
