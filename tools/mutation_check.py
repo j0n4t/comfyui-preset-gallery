@@ -524,28 +524,18 @@ MUTATIONS = [
      "tests/unit/chip_projection.test.ts"),
     # lookup entries the chips resolve through (drop each -> its own test fails)
     ("web/ChipProjection.js",
-     "        exact.set(trimmedPreset, entry);\n"
-     "        lower.set(trimmedPreset.toLowerCase(), entry);",
-     "        exact.set(trimmedPreset + '\\u0000', entry);\n"
-     "        lower.set(trimmedPreset.toLowerCase() + '\\u0000', entry);",
+     "      claim(item.preset);",
+     "      claim(item.preset + '\\u0000');",
      "tests/unit/preset_logic.perf.test.ts"),   # raw-text resolution
     ("web/ChipProjection.js",
-     "        exact.set(wrappedPreset, entry);\n"
-     "        lower.set(wrappedPreset.toLowerCase(), entry);",
-     "        exact.set(wrappedPreset + '\\u0000', entry);\n"
-     "        lower.set(wrappedPreset.toLowerCase() + '\\u0000', entry);",
+     "      claim(PresetLogic.getWrappedPreset(key, item.preset, cache));",
+     "      claim(PresetLogic.getWrappedPreset(key, item.preset, cache) + '\\u0000');",
      "tests/unit/preset_logic.perf.test.ts"),   # wrapped resolution
     # Every key line, or one of the others still supplies the entry and the
     # mutation changes nothing.
     ("web/ChipProjection.js",
-     "      exact.set(key, entry);\n"
-     "      exact.set(key.trim(), entry);\n"
-     "      lower.set(key.toLowerCase(), entry);\n"
-     "      lower.set(key.trim().toLowerCase(), entry);",
-     "      exact.set(key + '\\u0000', entry);\n"
-     "      exact.set(key.trim() + '\\u0000', entry);\n"
-     "      lower.set(key.toLowerCase() + '\\u0000', entry);\n"
-     "      lower.set(key.trim().toLowerCase() + '\\u0000', entry);",
+     "    claim(key);",
+     "    claim(key + '\\u0000');",
      "tests/unit/preset_logic.perf.test.ts"),   # weighted-token resolution
     # the roll must stay observable, or a cache-keyed memo would silently win
     ("web/PresetLogic.js",
@@ -559,11 +549,11 @@ MUTATIONS = [
     # catches is the class it was built for - a whole-cache operation inside the
     # per-entry loop - which is what this models.
     ("web/ChipProjection.js",
-     "    if (item.preset?.trim()) {\n"
-     "      const wrappedPreset = PresetLogic.getWrappedPreset(",
-     "    if (item.preset?.trim()) {\n"
+     "    if (item.preset) {\n"
+     "      claim(item.preset);",
+     "    if (item.preset) {\n"
      "      Object.keys(cache).forEach((k) => PresetLogic.getWrappedPreset(k, cache[k]?.preset || \"\", cache));\n"
-     "      const wrappedPreset = PresetLogic.getWrappedPreset(",
+     "      claim(item.preset);",
      "tests/unit/preset_logic.perf.test.ts"),
     # The group index enumerates a folder's prefixes AND suffixes. Dropping the
     # suffixes silently loses every group named after a leaf folder.
@@ -1409,6 +1399,12 @@ MUTATIONS = [
      "          if (seen.has(selectedKey)) return baseVal;",
      "          if (false) return baseVal;",
      "tests/unit/preset_logic.test.ts"),
+    # A shared body must resolve to the same first claimant in the chip and in
+    # the tooltip; last-wins makes edit/menu target a different preset.
+    ("web/ChipProjection.js",
+     "      if (!exact.has(trimmed)) exact.set(trimmed, entry);",
+     "      exact.set(trimmed, entry);",
+     "tests/unit/chip_projection.test.ts"),
 ]
 
 

@@ -198,14 +198,11 @@ function buildOwnerIndex(cache) {
  * Deliberately separate from the chip lookup `ChipProjection` builds, which
  * cannot be reused here:
  *
- * - that lookup keeps the LAST entry that claims a string; the linear scan this
- *   replaces returns the FIRST. In a real library 1133 strings are claimed more
- *   than once - two entries routinely share a preset text - so the tie-break
- *   decides which preset a chip resolves to. Reusing it changed the answer for
- *   106 of 2439 queries.
  * - it includes keys whose entry has no preset; the scan skips them.
  *
- * So this keeps first-wins and preset-only, which is what the scan did.
+ * Both indexes are first-wins now, so a shared body resolves to the same entry
+ * in a chip and in its tooltip. In a real library 1133 strings are claimed more
+ * than once, which is why the tie-break matters.
  *
  * It returns two maps: the exact one, and the same strings lowercased.
  * `findPresetMatch` tries the exact map first, so nothing that resolves today

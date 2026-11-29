@@ -42,6 +42,20 @@ const FIXTURE = fileURLToPath(
 );
 const BIG: PresetCache = JSON.parse(readFileSync(FIXTURE, "utf8"));
 
+test("a shared body resolves to the first claiming preset, like the tooltip", () => {
+  const cache: PresetCache = {
+    "Action/Smile": { preset: "smile" },
+    "Pose/Smile": { preset: "smile" },
+  };
+  const chips = ChipProjection.getGroupedChips(["smile"], cache);
+  assert.equal(chips[0].styleKey, "Action/Smile");
+  assert.equal(
+    PresetLogic.findPresetMatch("smile", cache)?.key,
+    chips[0].styleKey,
+    "the chip and the tooltip agree on which preset owns a shared body",
+  );
+});
+
 // --- the grouping itself ---------------------------------------------------
 
 test("one token is one chip, keyed as it was given", () => {

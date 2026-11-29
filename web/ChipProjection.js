@@ -19,9 +19,10 @@ import { derivedFor } from "./CacheDerived.js";
  * Maps every string a chip can be matched by to the cache entry it names.
  * Pure function of `cache`.
  *
- * Returns the exact map plus the same strings lowercased: the exact one is
- * tried first, so nothing that resolves today changes, and the lowercased one
- * lets a chip typed in another case still resolve.
+ * Returns the exact map plus the same strings lowercased. First claim wins,
+ * matching `findPresetMatch`: when two presets share a body, the chip and its
+ * tooltip name the same entry. Unlike the preset-only match index, an entry
+ * with no preset is still indexed by its key.
  * @param {PresetCache} cache
  * @returns {{ exact: Map<string, ChipLookupEntry>, lower: Map<string, ChipLookupEntry> }}
  */
@@ -35,38 +36,23 @@ function buildLookupMap(cache) {
   for (const key of keys) {
     const item = cache[key];
     if (!item) continue;
-    if (item.preset?.trim()) {
-      const wrappedPreset = PresetLogic.getWrappedPreset(
-        key,
-        item.preset,
-        cache,
-      );
-      if (wrappedPreset) {
-        const entry = { foundKey: key, foundItem: item };
-        exact.set(wrappedPreset, entry);
-        lower.set(wrappedPreset.toLowerCase(), entry);
-      }
+    const entry = { foundKey: key, foundItem: item };
+    const claim = (/** @type {string} */ text) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      if (!exact.has(trimmed)) exact.set(trimmed, entry);
+      if (!lower.has(trimmed.toLowerCase())) lower.set(trimmed.toLowerCase(), entry);
+    };
 
-      const trimmedPreset = item.preset.trim();
-      if (trimmedPreset) {
-        const entry = { foundKey: key, foundItem: item };
-        exact.set(trimmedPreset, entry);
-        lower.set(trimmedPreset.toLowerCase(), entry);
-      }
+    claim(key);
+    if (item.preset) {
+      claim(item.preset);
+      claim(PresetLogic.getWrappedPreset(key, item.preset, cache));
     }
-    if (key) {
-      const entry = { foundKey: key, foundItem: item };
-      exact.set(key, entry);
-      exact.set(key.trim(), entry);
-      lower.set(key.toLowerCase(), entry);
-      lower.set(key.trim().toLowerCase(), entry);
-      const split = PresetLogic.splitQualifiedKey(key);
-      if (split.libraryId && !exact.has(split.key)) {
-        exact.set(split.key, entry);
-      }
-      if (split.libraryId && !lower.has(split.key.toLowerCase())) {
-        lower.set(split.key.toLowerCase(), entry);
-      }
+    const split = PresetLogic.splitQualifiedKey(key);
+    if (split.libraryId && !exact.has(split.key)) exact.set(split.key, entry);
+    if (split.libraryId && !lower.has(split.key.toLowerCase())) {
+      lower.set(split.key.toLowerCase(), entry);
     }
   }
   return { exact, lower };
